@@ -1,0 +1,12 @@
+{
+  "schema": "crux.replay.v1",
+  "runs": [
+    {
+      "runId": "qualification-codex-crux-success",
+      "label": "codex-crux (on)"
+    }
+  ],
+  "presentationOrder": [
+    "qualification-codex-crux-success"
+  ]
+}

@@ -1,0 +1,9 @@
+<service-rules>
+  <on event="allocation.cancelled">
+    <invoke service="release_nearest_slot" field="nearest_slot" />
+    <invoke service="append_order_history" />
+    <when expression="order.remaining == event.portion">
+      <invoke service="send_full_cancellation_notice" />
+    </when>
+  </on>
+</service-rules>

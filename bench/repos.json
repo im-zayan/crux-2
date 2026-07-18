@@ -1,0 +1,15 @@
+{
+  "vendure": {
+    "label": "Vendure",
+    "role": "legible",
+    "url": "https://github.com/vendurehq/vendure.git",
+    "commit": "461da1a56a5cf701649fd74d324cec530cad4efb"
+  },
+  "ofbiz": {
+    "label": "Apache OFBiz",
+    "role": "archaeological",
+    "url": "https://github.com/apache/ofbiz-framework.git",
+    "commit": "2bc6eefafc91857d2de72c968e1b197790f5451d"
+  }
+}
+

@@ -1,0 +1,27 @@
+schema_version = "1.3"
+artifacts = ["/app/answer.md"]
+
+[task]
+name = "crux/ofbiz-cancel"
+description = "Trace cancellation semantics across the pinned Apache OFBiz codebase."
+keywords = ["legacy", "order", "cancellation", "evidence"]
+
+[[task.authors]]
+name = "Crux Build Week"
+
+[verifier]
+timeout_sec = 60.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+# The model CLIs need egress to their providers. The task instruction prohibits
+# web investigation; source acquisition is completed while the image is built.
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/app"

@@ -1,9 +1,11 @@
 .cache/
 .vendor/
 .workspaces/
-runs/
+/runs/
+/reviews/
 node_modules/
 dist/
+*.tsbuildinfo
 *.pyc
 __pycache__/
 .DS_Store

@@ -1,0 +1,1 @@
+def cancel_allocation(order, portion): order.status = "CANCELLED" if portion == order.remaining else "PART_CANCELLED"

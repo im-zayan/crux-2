@@ -1,0 +1,45 @@
+job_name: crux-qualification
+jobs_dir: runs/harbor
+n_attempts: 1
+timeout_multiplier: 1.0
+orchestrator:
+  type: local
+  n_concurrent_trials: 1
+  quiet: false
+environment:
+  type: docker
+  force_build: false
+  delete: true
+agents:
+  - name: codex
+    model_name: gpt-5.6-sol
+    kwargs:
+      version: "0.144.3"
+      reasoning_effort: high
+  - import_path: bench.harbor_agents:CruxCodex
+    model_name: gpt-5.6-sol
+    kwargs:
+      version: "0.144.3"
+      reasoning_effort: high
+  - name: claude-code
+    model_name: claude-opus-4-8
+    kwargs:
+      version: "2.1.185"
+      reasoning_effort: high
+  - import_path: bench.harbor_agents:CruxClaude
+    model_name: claude-opus-4-8
+    kwargs:
+      version: "2.1.185"
+      reasoning_effort: high
+  - name: claude-code
+    model_name: claude-fable-5
+    kwargs:
+      version: "2.1.185"
+      reasoning_effort: high
+  - import_path: bench.harbor_agents:CruxClaude
+    model_name: claude-fable-5
+    kwargs:
+      version: "2.1.185"
+      reasoning_effort: high
+tasks:
+  - path: bench/harbor/tasks/qualification

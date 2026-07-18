@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""Turn a raw Crux run or Harbor trial into a small replay bundle.
+
+The browser never reads a live checkout, native session log, or credential-bearing
+configuration.  This module is deliberately conservative: it preserves observable
+agent actions and hook insertions, discards reasoning/system prompts, bounds every
+string, and leaves semantic scoring to a human-authored ``score.json`` edit.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable
+
+
+TRACE_SCHEMA = "crux.trace.v1"
+MAX_MESSAGE = 1_400
+MAX_TOOL_ARGUMENTS = 700
+MAX_TOOL_RESULT = 1_400
+MAX_EXCERPT = 900
+TEXT_EXTENSIONS = r"(?:py|ts|tsx|js|jsx|java|xml|groovy|md|mdx|json|toml|yaml|yml|sql)"
+CITATION = re.compile(rf"(?P<path>[A-Za-z0-9_./-]+\.{TEXT_EXTENSIONS}):(?P<line>\d+)")
+ABSOLUTE_HOST_PATH = re.compile(r"/(?:Users|home|private|var/folders|tmp)/[^\s'\"`]+")
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _read_json_lines(path: Path) -> Iterable[dict[str, Any]]:
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    records: list[dict[str, Any]] = []
+    for line in lines:
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            records.append(value)
+    return records
+
+
+def _parse_time(value: Any) -> datetime | None:
+    if isinstance(value, (int, float)):
+        return datetime.fromtimestamp(value, tz=timezone.utc)
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        normalized = value.replace("Z", "+00:00")
+        result = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    return result if result.tzinfo else result.replace(tzinfo=timezone.utc)
+
+
+def _bounded_text(value: Any, limit: int) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        value = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    value = ABSOLUTE_HOST_PATH.sub("<local-path>", value)
+    value = value.replace("\x00", "")
+    if len(value) <= limit:
+        return value
+    return value[: max(0, limit - 32)].rstrip() + "\n… [bounded for replay]"
+
+
+def _public_value(value: Any, *, limit: int) -> Any:
+    """Keep the shape of simple arguments while removing host-specific bulk."""
+    if isinstance(value, str):
+        return _bounded_text(value, limit)
+    if isinstance(value, bool) or value is None or isinstance(value, (int, float)):
+        return value
+    if isinstance(value, list):
+        return [_public_value(item, limit=limit) for item in value[:8]]
+    if isinstance(value, dict):
+        return {
+            str(key): _public_value(item, limit=limit)
+            for key, item in list(value.items())[:12]
+            if str(key).lower() not in {"token", "api_key", "authorization", "password"}
+        }
+    return _bounded_text(value, limit)
+
+
+def _relative_ms(value: Any, origin: datetime | None, fallback: int) -> int:
+    instant = _parse_time(value)
+    if origin is None or instant is None:
+        return fallback
+    return max(0, int((instant - origin).total_seconds() * 1000))
+
+
+def _duration_ms(result: dict[str, Any]) -> int | None:
+    execution = result.get("agent_execution")
+    time_source = execution if isinstance(execution, dict) else result
+    start = _parse_time(time_source.get("started_at"))
+    finish = _parse_time(time_source.get("finished_at"))
+    if start is None or finish is None:
+        return None
+    return max(0, int((finish - start).total_seconds() * 1000))
+
+
+def _status(result: dict[str, Any]) -> str:
+    if not result:
+        return "unknown"
+    if result.get("exception_info"):
+        return "failed"
+    exit_code = result.get("exit_code", result.get("exitCode"))
+    if isinstance(exit_code, int) and exit_code != 0:
+        return "failed"
+    if result.get("interruption_reason") or result.get("interrupted") is True:
+        return "incomplete"
+    if not result.get("finished_at"):
+        return "incomplete"
+    return "completed"
+
+
+def _agent_metadata(result: dict[str, Any], config: dict[str, Any]) -> dict[str, str]:
+    info = result.get("agent_info") if isinstance(result.get("agent_info"), dict) else {}
+    model = info.get("model_info") if isinstance(info.get("model_info"), dict) else {}
+    configured_value = config.get("agent")
+    configured = configured_value if isinstance(configured_value, dict) else {}
+    name = str(info.get("name") or configured.get("name") or configured_value or "unknown")
+    return {
+        "harness": "harbor" if result else "raw",
+        "agent": name,
+        "model": str(model.get("name") or configured.get("model_name") or "unknown"),
+        "version": str(info.get("version") or configured.get("kwargs", {}).get("version") or "unknown"),
+        "condition": "on" if "crux" in name.lower() else "off",
+    }
+
+
+@dataclass
+class EventWriter:
+    run_id: str
+    origin: datetime | None
+    events: list[dict[str, Any]]
+    last_at_ms: int = 0
+
+    def emit(
+        self,
+        event_type: str,
+        payload: dict[str, Any],
+        *,
+        at: Any = None,
+        source: str,
+        raw_ref: str | None = None,
+    ) -> None:
+        at_ms = max(self.last_at_ms, _relative_ms(at, self.origin, self.last_at_ms))
+        self.last_at_ms = at_ms
+        item: dict[str, Any] = {
+            "schema": TRACE_SCHEMA,
+            "runId": self.run_id,
+            "seq": len(self.events) + 1,
+            "atMs": at_ms,
+            "type": event_type,
+            "source": source,
+            "payload": payload,
+        }
+        if raw_ref:
+            item["rawRef"] = raw_ref
+        self.events.append(item)
+
+
+def _extract_citations(writer: EventWriter, text: str, *, at: Any, raw_ref: str) -> None:
+    seen: set[tuple[str, str]] = set()
+    for match in CITATION.finditer(text):
+        pair = (match.group("path"), match.group("line"))
+        if pair in seen:
+            continue
+        seen.add(pair)
+        writer.emit(
+            "evidence.observed",
+            {"path": pair[0], "line": int(pair[1]), "origin": "native"},
+            at=at,
+            source="native-trajectory",
+            raw_ref=raw_ref,
+        )
+
+
+def _is_public_task_prompt(text: str) -> bool:
+    """Drop transport/setup envelopes while retaining the actual user task."""
+    stripped = text.lstrip()
+    return bool(stripped) and not stripped.startswith(
+        ("<recommended_plugins>", "<environment_context>", "<permissions instructions>", "<skills_instructions>")
+    )
+
+
+def _atif_events(
+    writer: EventWriter, trajectory: dict[str, Any], *, final_holder: list[str]
+) -> None:
+    steps = trajectory.get("steps")
+    if not isinstance(steps, list):
+        return
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        timestamp = step.get("timestamp")
+        raw_ref = f"agent/trajectory.json:step:{step.get('step_id', '?')}"
+        source = step.get("source")
+        message = _bounded_text(step.get("message"), MAX_MESSAGE)
+        if source == "user" and _is_public_task_prompt(message):
+            writer.emit(
+                "prompt.submitted",
+                {"text": message},
+                at=timestamp,
+                source="native-trajectory",
+                raw_ref=raw_ref,
+            )
+        elif source == "agent" and message:
+            writer.emit(
+                "agent.message",
+                {"text": message},
+                at=timestamp,
+                source="native-trajectory",
+                raw_ref=raw_ref,
+            )
+            _extract_citations(writer, message, at=timestamp, raw_ref=raw_ref)
+            final_holder[:] = [message]
+
+        details = step.get("extra") if isinstance(step.get("extra"), dict) else {}
+        call_details = details.get("tool_call_details") if isinstance(details.get("tool_call_details"), dict) else {}
+        calls = step.get("tool_calls")
+        if not isinstance(calls, list):
+            continue
+        observations = step.get("observation") if isinstance(step.get("observation"), dict) else {}
+        results = observations.get("results") if isinstance(observations.get("results"), list) else []
+        output_for_call = {
+            str(item.get("source_call_id")): item.get("content")
+            for item in results
+            if isinstance(item, dict) and item.get("source_call_id") is not None
+        }
+        for index, call in enumerate(calls):
+            if not isinstance(call, dict):
+                continue
+            call_id = str(call.get("tool_call_id") or f"{step.get('step_id', 'step')}-{index}")
+            tool_name = str(call.get("function_name") or "unknown")
+            writer.emit(
+                "tool.called",
+                {
+                    "tool": tool_name,
+                    "arguments": _public_value(call.get("arguments") or {}, limit=MAX_TOOL_ARGUMENTS),
+                    "callId": call_id,
+                },
+                at=timestamp,
+                source="native-trajectory",
+                raw_ref=raw_ref,
+            )
+            detail = call_details.get(call_id) if isinstance(call_details.get(call_id), dict) else {}
+            output = output_for_call.get(call_id)
+            if output is not None or detail:
+                writer.emit(
+                    "tool.returned",
+                    {
+                        "tool": tool_name,
+                        "callId": call_id,
+                        "status": str(detail.get("status") or "completed"),
+                        "summary": _bounded_text(output, MAX_TOOL_RESULT),
+                    },
+                    at=timestamp,
+                    source="native-trajectory",
+                    raw_ref=raw_ref,
+                )
+
+
+def _raw_stream_events(writer: EventWriter, stdout_path: Path, *, final_holder: list[str]) -> None:
+    """Best-effort support for Codex/Claude JSON streams in the raw-run contract."""
+    for line_number, record in enumerate(_read_json_lines(stdout_path), start=1):
+        raw_ref = f"stdout.jsonl:{line_number}"
+        event_type = str(record.get("type") or "")
+        item = record.get("item") if isinstance(record.get("item"), dict) else record
+        item_type = str(item.get("type") or event_type)
+        timestamp = record.get("timestamp") or item.get("timestamp")
+        if item_type in {"agent_message", "assistant"}:
+            content = item.get("text") or item.get("content") or record.get("message")
+            text = _bounded_text(content, MAX_MESSAGE)
+            if text:
+                writer.emit("agent.message", {"text": text}, at=timestamp, source="raw-stream", raw_ref=raw_ref)
+                _extract_citations(writer, text, at=timestamp, raw_ref=raw_ref)
+                final_holder[:] = [text]
+        elif item_type in {"command_execution", "tool_use", "function_call"}:
+            call_id = str(item.get("call_id") or item.get("id") or line_number)
+            tool = str(item.get("name") or item.get("tool_name") or "exec")
+            arguments = item.get("arguments") or {"command": item.get("command")}
+            writer.emit(
+                "tool.called",
+                {"tool": tool, "arguments": _public_value(arguments, limit=MAX_TOOL_ARGUMENTS), "callId": call_id},
+                at=timestamp,
+                source="raw-stream",
+                raw_ref=raw_ref,
+            )
+            result = item.get("output") or item.get("aggregated_output") or item.get("result")
+            if result is not None:
+                writer.emit(
+                    "tool.returned",
+                    {"tool": tool, "callId": call_id, "status": str(item.get("status") or "completed"), "summary": _bounded_text(result, MAX_TOOL_RESULT)},
+                    at=timestamp,
+                    source="raw-stream",
+                    raw_ref=raw_ref,
+                )
+
+
+def _hook_events(writer: EventWriter, hook_path: Path, excerpts_dir: Path) -> None:
+    for line_number, record in enumerate(_read_json_lines(hook_path), start=1):
+        evidence = record.get("evidence") if isinstance(record.get("evidence"), list) else []
+        leads: list[dict[str, Any]] = []
+        for item in evidence[:7]:
+            if not isinstance(item, dict):
+                continue
+            snippet = _bounded_text(item.get("snippet"), MAX_EXCERPT)
+            digest = hashlib.sha256(snippet.encode("utf-8")).hexdigest()
+            if snippet:
+                (excerpts_dir / f"{digest}.txt").write_text(snippet + "\n", encoding="utf-8")
+            lead = {"path": _bounded_text(item.get("path"), 240), "line": item.get("line"), "excerpt": digest}
+            leads.append(lead)
+            writer.emit(
+                "evidence.observed",
+                {**lead, "origin": "crux"},
+                at=record.get("timestamp"),
+                source="crux-hook",
+                raw_ref=f"hooks.jsonl:{line_number}",
+            )
+        context = _bounded_text(record.get("context"), MAX_EXCERPT)
+        # A hook call is not an intervention unless it actually supplied a lead.
+        # The caller already receives capability.available, so skipping empty
+        # calls makes a broken or empty index visibly distinct from enrichment.
+        if not context and not leads:
+            continue
+        writer.emit(
+            "crux.intervened",
+            {
+                "trigger": _bounded_text(record.get("tool_name"), 120),
+                "intent": _bounded_text(record.get("intent_proxy"), 280),
+                "evidence": leads,
+                "insertedChars": len(context),
+            },
+            at=record.get("timestamp"),
+            source="crux-hook",
+            raw_ref=f"hooks.jsonl:{line_number}",
+        )
+
+
+def _find_hook_log(source: Path) -> Path | None:
+    candidates = [
+        source / "hooks.jsonl",
+        source / "artifacts" / "logs" / "artifacts" / "crux" / "hook-events.jsonl",
+    ]
+    return next((candidate for candidate in candidates if candidate.is_file()), None)
+
+
+def normalize(source: Path, output: Path, *, run_id: str | None = None) -> Path:
+    """Write one self-contained sanitized replay bundle and return its run directory."""
+    source = source.resolve()
+    output = output.resolve()
+    is_harbor = (source / "result.json").is_file() or (source / "agent").is_dir()
+    result = _read_json(source / "result.json") if is_harbor else _read_json(source / "process.json")
+    config = _read_json(source / "config.json") if is_harbor else _read_json(source / "manifest.json")
+    metadata = _agent_metadata(result, config)
+    selected_run_id = run_id or str(result.get("trial_name") or source.name)
+    selected_run_id = re.sub(r"[^A-Za-z0-9._-]+", "-", selected_run_id).strip("-") or "run"
+
+    run_dir = output / "runs" / selected_run_id
+    excerpts_dir = output / "excerpts"
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    excerpts_dir.mkdir(parents=True, exist_ok=True)
+
+    origin = _parse_time(
+        (result.get("agent_execution") or {}).get("started_at")
+        if isinstance(result.get("agent_execution"), dict)
+        else result.get("started_at")
+    )
+    writer = EventWriter(selected_run_id, origin, [])
+    task_config = config.get("task") if isinstance(config.get("task"), dict) else {}
+    task_name = result.get("task_name") or task_config.get("path") or config.get("task_name")
+    writer.emit(
+        "run.started",
+        {
+            **metadata,
+            "task": _bounded_text(task_name, 240),
+            "taskHash": _bounded_text(result.get("task_checksum") or config.get("task_hash"), 128),
+        },
+        at=origin.isoformat() if origin else None,
+        source="harbor" if is_harbor else "raw-run",
+        raw_ref="result.json" if is_harbor else "manifest.json",
+    )
+    hook_path = _find_hook_log(source)
+    if metadata["condition"] == "on" or hook_path:
+        writer.emit(
+            "capability.available",
+            {"name": "Crux boundary enrichment", "delivery": "PreToolUse hook"},
+            source="harness",
+            raw_ref="config.json" if is_harbor else "manifest.json",
+        )
+
+    final_holder: list[str] = []
+    trajectory = _read_json(source / "agent" / "trajectory.json")
+    if trajectory:
+        _atif_events(writer, trajectory, final_holder=final_holder)
+    else:
+        raw_stream = source / "stdout.jsonl"
+        if raw_stream.is_file():
+            _raw_stream_events(writer, raw_stream, final_holder=final_holder)
+
+    if hook_path:
+        _hook_events(writer, hook_path, excerpts_dir)
+
+    status = _status(result)
+    duration_ms = _duration_ms(result)
+    final_path = source / "final.md"
+    final_source = "final.md"
+    if not final_path.is_file():
+        answer_artifact = source / "artifacts" / "app" / "answer.md"
+        if answer_artifact.is_file():
+            final_path = answer_artifact
+            final_source = "artifacts/app/answer.md"
+    if final_path.is_file():
+        final_holder[:] = [_bounded_text(final_path.read_text(encoding="utf-8", errors="replace"), MAX_MESSAGE)]
+    captured_final = bool(final_holder and (status == "completed" or final_path.is_file()))
+    if captured_final:
+        writer.emit(
+            "answer.final",
+            {"text": final_holder[-1]},
+            source="native-trajectory" if trajectory else "raw-stream",
+            raw_ref=final_source if final_path.is_file() else "agent/trajectory.json",
+        )
+
+    error = result.get("exception_info") if isinstance(result.get("exception_info"), dict) else {}
+    writer.emit(
+        "run.finished",
+        {
+            "status": status,
+            "durationMs": duration_ms,
+            "anomaly": _bounded_text(error.get("exception_type"), 120) if error else "",
+        },
+        at=(result.get("agent_execution") or {}).get("finished_at") if isinstance(result.get("agent_execution"), dict) else result.get("finished_at"),
+        source="harbor" if is_harbor else "raw-run",
+        raw_ref="result.json" if is_harbor else "process.json",
+    )
+
+    tool_calls = sum(1 for event in writer.events if event["type"] == "tool.called")
+    score = {
+        "conclusion": "unscored",
+        "citationSupport": None,
+        "toolCalls": tool_calls,
+        "wallTimeMs": duration_ms,
+        "notes": "Generated mechanically. Add human scoring without editing events.jsonl.",
+    }
+    manifest = {
+        "schema": "crux.replay-run.v1",
+        "runId": selected_run_id,
+        "sourceKind": "harbor" if is_harbor else "raw-run",
+        "agent": metadata,
+        "status": status,
+        "rawArtifacts": ["agent/trajectory.json", "hooks.jsonl"] if is_harbor else ["stdout.jsonl", "hooks.jsonl"],
+    }
+    (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    with (run_dir / "events.jsonl").open("w", encoding="utf-8") as handle:
+        for event in writer.events:
+            handle.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+    (run_dir / "final.md").write_text((final_holder[-1] if captured_final else "No final answer captured.") + "\n", encoding="utf-8")
+    (run_dir / "score.json").write_text(json.dumps(score, indent=2) + "\n", encoding="utf-8")
+
+    experiment = {
+        "schema": "crux.replay.v1",
+        "runs": [{"runId": selected_run_id, "label": f"{metadata['agent']} ({metadata['condition']})"}],
+        "presentationOrder": [selected_run_id],
+    }
+    (output / "experiment.json").write_text(json.dumps(experiment, indent=2) + "\n", encoding="utf-8")
+    return run_dir
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="Harbor trial directory or raw Crux run directory")
+    parser.add_argument("output", type=Path, help="Replay bundle directory to create or replace")
+    parser.add_argument("--run-id", help="Public stable run identifier (defaults to the source trial name)")
+    args = parser.parse_args()
+    run_dir = normalize(args.source, args.output, run_id=args.run_id)
+    print(run_dir)
+
+
+if __name__ == "__main__":
+    main()
