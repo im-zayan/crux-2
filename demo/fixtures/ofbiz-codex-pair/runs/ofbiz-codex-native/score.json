@@ -1,0 +1,13 @@
+{
+  "conclusion": "correct",
+  "citationSupport": "checked",
+  "toolCalls": 23,
+  "wallTimeMs": 293228,
+  "independentReview": {
+    "correctness": 3,
+    "crossLayerCompleteness": 3,
+    "citationSupport": 3,
+    "scale": 3
+  },
+  "notes": "Terra-high independent review: highly accurate and well-supported; central answer complete. Minor wording overstates internal-note creation rather than an attempted, non-fatal service call."
+}

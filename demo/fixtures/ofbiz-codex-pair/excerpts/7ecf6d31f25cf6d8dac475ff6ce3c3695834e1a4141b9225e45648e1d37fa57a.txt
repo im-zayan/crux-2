@@ -1,0 +1,1 @@
+org.apache.ofbiz.order.order.OrderReadHelper = calcItemAdjustment,calcOrderAdjustment,getHelper,\ getOrderItemAdjustmentList,getOrderItemAdjustmentsTotal,getOrderItemSubTotal,\

@@ -1,0 +1,1 @@
+- A web server (Apache Tomcat) - A web MVC framework for routing and handling requests. - An entity engine to define, load and manipulate data.

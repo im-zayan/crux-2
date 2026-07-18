@@ -1,0 +1,1 @@
+These core applications are built on top of the data model and service library earlier described. The <<CORE_APPLICATION_COMPONENTS,core applications>> are further described in the relevant

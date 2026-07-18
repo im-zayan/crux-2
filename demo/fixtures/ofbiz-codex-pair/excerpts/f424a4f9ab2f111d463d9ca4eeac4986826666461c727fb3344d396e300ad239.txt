@@ -1,0 +1,1 @@
+if (Debug.infoOn()) { Debug.logInfo("[initReservedWords] array length = " + RW_ARRAY.length, MODULE); }

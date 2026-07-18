@@ -1,0 +1,38 @@
+{
+  "schema": "crux.replay.v1",
+  "repositories": [
+    {
+      "id": "592e14f8609b",
+      "url": "https://github.com/apache/ofbiz-framework",
+      "pin": "2bc6eefafc91857d2de72c968e1b197790f5451d",
+      "label": "Apache OFBiz"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "70a0ae8c7dd2",
+      "name": "crux/ofbiz-cancel",
+      "label": "Trace cancellation effects across layers",
+      "hash": "e451625724ce9f6be80525577d32dfcc36a4bacfdef0ef3eda2f90f6ba7e31ac",
+      "version": ""
+    }
+  ],
+  "runs": [
+    {
+      "runId": "ofbiz-codex-native",
+      "label": "Codex native",
+      "repositoryId": "592e14f8609b",
+      "taskId": "70a0ae8c7dd2"
+    },
+    {
+      "runId": "ofbiz-codex-crux",
+      "label": "Codex + Crux (FTS)",
+      "repositoryId": "592e14f8609b",
+      "taskId": "70a0ae8c7dd2"
+    }
+  ],
+  "presentationOrder": [
+    "ofbiz-codex-native",
+    "ofbiz-codex-crux"
+  ]
+}

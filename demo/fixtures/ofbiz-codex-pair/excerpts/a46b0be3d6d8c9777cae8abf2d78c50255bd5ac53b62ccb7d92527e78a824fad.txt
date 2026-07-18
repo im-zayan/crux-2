@@ -1,0 +1,1 @@
+conditions.add(EntityCondition.makeCondition('orderItemStatusId', EntityOperator.NOT_EQUAL, 'ITEM_COMPLETED')) conditions.add(EntityCondition.makeCondition('orderItemStatusId', EntityOperator.NOT_EQUAL, 'ITEM_CANCELLED')) conditions.add(EntityCondition.makeCondition('orderItemStatusId', EntityOperator.NOT_EQUAL, 'ITEM_REJECTED'))

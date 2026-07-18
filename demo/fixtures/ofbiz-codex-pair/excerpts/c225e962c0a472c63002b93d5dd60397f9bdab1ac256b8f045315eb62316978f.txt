@@ -1,0 +1,1 @@
+<service name="manualForcedCcAuthTransaction" engine="java" location="org.apache.ofbiz.accounting.payment.PaymentGatewayServices" invoke="processManualCcAuth" auth="true"> <description>Direct link to payment processors to force manual CC authorizations; not logged in system</description>

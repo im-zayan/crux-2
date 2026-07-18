@@ -1,0 +1,1 @@
+org.apache.ofbiz.order.shoppingcart.shipping.ShippingEstimateWrapper = getWrapper org.apache.ofbiz.order.task.TaskWorker = getCustomerName,getPrettyStatus,getRoleDescription

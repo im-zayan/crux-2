@@ -1,0 +1,1 @@
+} cardNumber = generateNumber(delegator, cardNumberLength, true); pinNumber = generateNumber(delegator, pinNumberLength, false);

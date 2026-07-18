@@ -1,0 +1,1 @@
+</eca> <eca service="changeOrderStatus" event="global-commit-post-run" run-on-error="false"> <condition field-name="statusId" operator="equals" value="ORDER_COMPLETED"/>

@@ -1,0 +1,13 @@
+{
+  "conclusion": "correct",
+  "citationSupport": "checked",
+  "toolCalls": 30,
+  "wallTimeMs": 450560,
+  "independentReview": {
+    "correctness": 3,
+    "crossLayerCompleteness": 3,
+    "citationSupport": 3,
+    "scale": 3
+  },
+  "notes": "Terra-high independent review: narrow qualitative winner for verified indirect paths and non-effects, but not more correct on the central answer. FTS-only; 7 more tool calls and 157332 ms more agent time."
+}

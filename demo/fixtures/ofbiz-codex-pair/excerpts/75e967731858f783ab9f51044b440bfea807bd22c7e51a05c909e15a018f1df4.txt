@@ -1,0 +1,1 @@
+<ExtendedAttribute Name="statusId" Value="ORDER_APPROVED"/> <ExtendedAttribute Name="serviceName" Value="changeOrderStatus"/> <ExtendedAttribute Name="runAsUser" Value="admin"/>

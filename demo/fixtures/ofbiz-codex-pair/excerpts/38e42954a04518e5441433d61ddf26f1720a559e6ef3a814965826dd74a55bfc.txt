@@ -1,0 +1,1 @@
+<service name="releaseOrderPaymentPreference" engine="java" location="org.apache.ofbiz.accounting.payment.PaymentGatewayServices" invoke="releaseOrderPaymentPreference" auth="true"> <description>Releases payment authorization for a single OrderPaymentPreference</description>

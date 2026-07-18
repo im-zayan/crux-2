@@ -1,0 +1,1 @@
+<service name="addPaymentMethodToOrder" engine="groovy" location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderServicesScript.groovy" invoke="addPaymentMethodToOrder" auth="true"> <description>Add Payment Method to Order.From this servicewe will call the createOrderPaymentPreference service to create OrderPaymentPreference</description

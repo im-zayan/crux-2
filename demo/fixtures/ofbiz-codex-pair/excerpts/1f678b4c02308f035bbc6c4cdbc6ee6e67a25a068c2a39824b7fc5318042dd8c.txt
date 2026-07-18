@@ -1,0 +1,1 @@
+String website = orh.getWebSiteId(); String currentStatusString = orh.getCurrentStatusString();

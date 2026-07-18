@@ -1,0 +1,17 @@
+{
+  "schema": "crux.replay-run.v1",
+  "runId": "ofbiz-codex-crux",
+  "sourceKind": "harbor",
+  "agent": {
+    "harness": "harbor",
+    "agent": "codex-crux",
+    "model": "gpt-5.6-sol",
+    "version": "0.144.3",
+    "condition": "on"
+  },
+  "status": "completed",
+  "rawArtifacts": [
+    "agent/trajectory.json",
+    "hooks.jsonl"
+  ]
+}

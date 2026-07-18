@@ -1,0 +1,1 @@
+orderItemStatusMap.put("statusId", "ITEM_COMPLETED"); Map<String, Object> orderItemStatusResult = this.getDispatcher().runSync("changeOrderItemStatus", orderItemStatusMap); if (ServiceUtil.isError(orderItemStatusResult)) {

@@ -1,0 +1,1 @@
+<field name="communicationEventId"><hidden/></field> <field name="subject" sort-field="true"> <hyperlink description="${subject}[${communicationEventId}]" target="ViewCommunicationEvent">

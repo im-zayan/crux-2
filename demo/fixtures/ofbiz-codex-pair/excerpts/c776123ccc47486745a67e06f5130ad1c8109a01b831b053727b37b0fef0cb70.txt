@@ -1,0 +1,1 @@
+<service name="createSimpleNonProductSalesOrder" engine="java" location="org.apache.ofbiz.order.order.OrderServices" invoke="createSimpleNonProductSalesOrder" auth="true"> <attribute name="paymentMethodId" type="String" mode="IN" optional="false">

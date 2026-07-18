@@ -1,0 +1,1 @@
+<widgets> <include-screen name="Party" location="applications/party/widget/partymgr/ProfileScreens.xml"/> <include-screen name="Contact" location="applications/party/widget/partymgr/ProfileScreens.xml"/>

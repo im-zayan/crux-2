@@ -1,0 +1,1 @@
+Map<String, Object> results = this.getResults(surveyQuestionAndAppls); Map<String, Object> currentAnswers = null; if (responseId != null && canUpdate()) {

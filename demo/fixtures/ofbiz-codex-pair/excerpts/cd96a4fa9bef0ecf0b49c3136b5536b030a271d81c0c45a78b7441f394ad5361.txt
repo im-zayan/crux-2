@@ -1,0 +1,1 @@
+<service name="createAcctgTrans" default-entity-name="AcctgTrans" engine="groovy" auth="true" location="component://accounting/src/main/groovy/org/apache/ofbiz/accounting/ledger/GeneralLedgerServicesScript.groovy" invoke="createAcctgTrans" > <description>Create a AcctgTrans record with isPosted set to "N"</description>

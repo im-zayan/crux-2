@@ -1,0 +1,1 @@
+public final class ComponentContainerTest { private static final Path ORDER_CONFIG = Paths.get("applications", "order", "config"); private static final Path ACCOUNTING_CONFIG = Paths.get("applications", "accounting", "config");

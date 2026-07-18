@@ -1,0 +1,1 @@
+<service name="massPrintOrders" engine="java" transaction-timeout="300" location="org.apache.ofbiz.order.order.OrderServices" invoke="massPrintOrders" auth="true"> <implements service="massOrderChangeInterface"/>

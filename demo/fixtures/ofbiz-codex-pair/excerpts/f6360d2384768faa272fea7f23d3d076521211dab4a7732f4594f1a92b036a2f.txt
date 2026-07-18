@@ -1,0 +1,1 @@
+<iterate list="oisgirs" entry="oisgir"> <set field="cancelOrderItemShipGrpInvResMap.orderId" from-field="oisgir.orderId"/> <set field="cancelOrderItemShipGrpInvResMap.orderItemSeqId" from-field="oisgir.orderItemSeqId"/>

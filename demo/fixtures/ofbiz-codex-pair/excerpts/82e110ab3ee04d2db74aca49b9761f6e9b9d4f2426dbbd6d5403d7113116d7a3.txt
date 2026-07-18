@@ -1,0 +1,1 @@
+"createBillingAccount" or "updateInvoice" and so on. - A collection of applications that provide a user interface to allow users to interact with the system. These applications usually operate on the existing

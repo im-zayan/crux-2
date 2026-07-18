@@ -1,0 +1,1 @@
+<!-- status --> <field name="statusId" title="${uiLabelMap.CommonStatus}" position="2">

@@ -1,0 +1,1 @@
+<set field="layoutSettings.javaScripts[]" value="/ordermgr-js/geoAutoCompleter.js" global="true"/> <script location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderView.groovy"/> <script location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderViewWebSecure.groovy"/>

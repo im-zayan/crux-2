@@ -1,0 +1,1 @@
+static { localeFiles.put("af", "/common/js/node_modules/datejs/src/i18n/en-AU.js"); localeFiles.put("af_ZA_#Latn", "/common/js/node_modules/datejs/src/i18n/en-AU.js");
