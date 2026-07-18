@@ -165,3 +165,164 @@ The native answer was also correct. Its zero came from a brittle phrase check: i
 ### Visible consequence
 
 The tiny fixture is now presented as hook qualification, not evidence that Crux improves answer quality. The replay labels its funny divergence as an illustrative hypothesis scene and discloses that Crux added time and context on the easy case. The harder OFBiz run is the actual signal-seeking test.
+
+## 2026-07-18 - Local compute was, in fact, sitting right there
+
+### Human steer
+
+The human explicitly noted during the sprint that the build machine is an M5 Max with 128 GB of memory and has both Ollama and LM Studio installed. Let the record show this was supplied by the human, not discovered and retroactively claimed by Codex.
+
+### Codex execution
+
+- Inspected the local Ollama roster and found Gemma 4, Qwen 3.6, and `mxbai-embed-large` already present.
+- Kept the headline comparison on pinned Codex and Claude models so local inference would not silently change the benchmark question.
+- Reserved local inference for supporting work such as offline retrieval experiments, smoke checks, or cheap adversarial scoring if it becomes the critical path.
+
+### Visible consequence
+
+The project records local compute as an available capability and an explicit routing decision, rather than discovering it after hand-building a slower substitute.
+
+## 2026-07-18 - Use all the things
+
+### Human steer
+
+The human explicitly authorized Sol to use the project-relevant tools and local capabilities available during the sprint. Let the record also show the human's exact cultural assessment: “cool kids is a banger.”
+
+### Codex management
+
+Assigned each capability a bounded job: Harbor for isolated execution and traces; ChunkHound plus local Ollama for semantic retrieval; Beads for dependency state; Terra-high for independent review; Luna for a visible producer task; Browser for rendered QA; and Git for atomic recovery points.
+
+### Visible consequence
+
+The build itself becomes a counterexample to reflexive hand-rolling: the interesting work is coordinating proven capabilities around a small product surface.
+
+## 2026-07-18 - Twitter alpha becomes task topology
+
+### Human steer
+
+The human copy-pasted the following patterns from a tweet by `@kevins8`:
+
+> master thread: dispatch all tasks as child threads from the master thread. the master thread is where all jobs are dispatched from. child threads inherit a hierarchical naming scheme and are automatically pinned under the master thread
+>
+> poker thread: watch all active thread and make sure nothing is stalled. handles model capacity issues, disconnects, permission prompts, etc
+>
+> side thread: spawn side questions from main thread - if this results in a sidequest, spawn a regular child thread (side threads are ephermal and go away)
+
+The human also requested that the record show their primary role at this moment as extracting extremely useful and important alpha from Twitter while bored and scrolling.
+
+### Codex management
+
+- Renamed and pinned this task as `Crux 2 / master / Build Week`.
+- Renamed and pinned the visible Luna producer as `Crux 2 / child / demo producer`.
+- Kept bounded Terra investigations ephemeral and promoted their work into Git/Beads only when it became part of the product.
+- Reused the existing 20-minute deadline heartbeat as the poker function instead of creating a duplicate monitoring task.
+
+### Visible consequence
+
+The app sidebar and final build reveal now expose a legible hierarchy: one master, one durable child, ephemeral specialist work, and a recurring risk monitor.
+
+## 2026-07-18 - Cut Claude; test the capability gradient
+
+### Human steer
+
+The human explicitly removed Claude Code from the critical path if its authentication seam cost more time. They pointed out that the available Codex surface already spans 5.6 Sol, Terra, Luna, 5.3 Spark, and 5.5 at different reasoning levels, then proposed the more interesting question: can retrieval make a free local model materially useful on the same unfamiliar-codebase task?
+
+### Codex management
+
+- Cut Claude authentication work before it could consume the demo window.
+- Reframed the exploratory matrix as native versus enriched across capability tiers, with exact model and reasoning settings recorded per run.
+- Selected `qwen3.6` as the first local generation candidate and kept `mxbai-embed-large` in its proper role as the local retrieval encoder.
+- Refused to pre-claim frontier performance: the useful result may be gap-closing, a changed search strategy, or a clear failure boundary.
+
+### Visible consequence
+
+The demo can move beyond a vendor-versus-vendor race. Its sharper question is whether good context changes which model is *good enough* for real codebase spelunking.
+
+## 2026-07-18 - The hard baseline was already good
+
+### Codex execution
+
+- Ran 5.6 Sol at high reasoning, native and without Crux enrichment, against the pinned OFBiz cancellation task.
+- The run finished in 5 minutes 34 seconds with verifier reward 1.0 and a 546-word, citation-heavy answer.
+- Its first broad search wandered into a huge minified frontend asset before the agent narrowed onto Java, service XML, SECAs, Groovy, and MiniLang. The final result was strong despite the noisy route.
+
+### Visible consequence
+
+Accuracy uplift is no longer an honest headline for this one run. The enriched counterpart must instead earn its keep through route quality, time/context cost, earlier discovery of cross-layer evidence, or usefulness to a weaker model. If it does none of those, the demo will say so.
+
+## 2026-07-18 - Frontier quality improved narrowly; efficiency lost clearly
+
+### Codex execution
+
+- Completed the matched OFBiz run with 5.6 Sol high plus Crux's in-container FTS enrichment.
+- Both native and enriched trials received reward 1.0. Agent-phase measurements were 293,228 ms and 23 tool calls native versus 450,560 ms and 30 tool calls enriched; total Harbor runtimes were 5m34s versus 8m12s.
+- Sent anonymized answers to a fresh Terra-high judge against the pinned checkout. It scored both 3/3 for correctness, cross-layer completeness, and citation support, then selected the enriched answer narrowly for extra verified indirect paths and explicit non-effects.
+
+### Visible consequence
+
+On this task, Crux over-helped an already-strong frontier model. It bought a modest completeness gain for a large efficiency cost. The product question shifts from “can Sol answer this?” to “when should enrichment stay quiet, and can the same evidence prevent larger mistakes in weaker or local models?”
+
+## 2026-07-18 - A local model changes its cross-layer reading
+
+### Codex execution
+
+- Reused Harbor's existing Qwen Code adapter against local Ollama `qwen3.6`; no new agent loop was hand-built.
+- Ran the tiny qualification task native and with one disclosed Crux preflight evidence block. Both received the coarse verifier's 1.0.
+- Read the answers instead of stopping at the score. Native Qwen claimed the XML omitted cancellation quantity and therefore released no stock. Enriched Qwen connected the declarative rule to `release_nearest_slot` and described a portion-sized reservation release. Because the toy fixture omits the service runner, this is a changed cross-layer inference—not proof of runtime semantics.
+- Measured 64,471 versus 65,287 prompt tokens. Observed wall times were 78s versus 59s, but install/cache effects make that timing unsuitable as an uplift claim.
+
+### Visible consequence
+
+The early local result is narrower and more credible than “frontier performance for free”: a small cross-layer evidence block moved a local model away from an unsupported zero-release claim. The hard-repository run decides whether that survives beyond the toy fixture.
+
+## 2026-07-18 - Thank you, Side Sol
+
+### Human steer
+
+The human passed a provenance correction from Side Sol and explicitly asked Main Sol to thank Side Sol. Let the record show that Main Sol did so.
+
+### Provenance correction
+
+- ChunkHound is not known to be broken or slow. The OFBiz indexing attempt was manually killed after two minutes while it was still producing data; the partial DuckDB database and interrupted WAL are not a result.
+- The active runtime is this repository's `crux/` implementation. `.vendor/crux-v1/` is reference-only.
+- The installed ChunkHound is Zayan's fork at commit `7535fac543bee0bc27594f68392ebdc12ed56905`, installed from the old-project vendor checkout.
+- Current Harbor “Crux on” trials are FTS-only. Host-side ChunkHound semantic retrieval is not connected to the Harbor container and receives no credit for those trials.
+- A fresh uninterrupted host index, after Qwen releases local inference resources, is explicitly post-demo measurement work.
+
+## 2026-07-18 - The grep is the interface
+
+The human stopped a design drift: ordinary greps are not merely eligible moments to add context. Their patterns reveal what the agent is trying to find. The original work eventually used that request as an intent probe and sometimes suppressed the broad search. For the Build Week experiment we chose the cleaner comparison: preserve the grep and add compact evidence at the same boundary.
+
+The implementation was corrected accordingly:
+
+- only native Grep patterns and conservatively parsed `rg`/`grep`/`git grep` Bash patterns trigger retrieval;
+- `find`, `sed`, `cat`, `head`, and `tail` are not treated as equivalent intent signals;
+- a successful retrieval supplies compact evidence while preserving the Bash grep;
+- timeout, error, and empty semantic results are traced but do not inject diagnostics or alter the original grep;
+
+## 2026-07-18 - The sentinel turns green
+
+The first live Codex smoke exposed a contract bug: a requested rewrite was traced as if it had executed. We removed replacement from the deadline path and tested the smaller claim directly. Luna ran an `rg` scoped to `src` that returned no matches, yet reproduced a unique `CRUX_CANARY_7F3A` marker available only through `PreToolUse.additionalContext`. That is the first end-to-end proof that the current Codex hook actually reaches the model.
+
+The human then showed OpenCode authenticated against the same OpenAI model ladder and challenged the decision to cut it: it was already working and its harness was more hackable. They were right. OpenCode exposes a typed `tool.execute.before/after` plugin seam and an SDK for session capture, so it became the live harness rather than a deferred extra.
+
+The first OpenCode canary pair used Luna Fast and the same `rg`. Native returned `NO_CONTEXT` in 7.1 seconds. Crux returned `CONTEXT_PRESENT` in 5.9 seconds after the plugin inserted a compact block while preserving the original command. The SDK saved both typed sessions without terminal scraping.
+
+The first full-repository “Crux” capture was rejected rather than laundered into a result: Luna used OpenCode's built-in `grep` 15 times, while the initial plugin covered Bash only, so no evidence was injected. The adapter was extended at the typed `tool.execute.after` seam and the rejected capture was retained under an explicit filename.
+
+## 2026-07-18 - Semantic means semantic
+
+The OFBiz index completed with Voyage 4 Large and rerank 2.5 at the exact pinned revision. Adding disposable `.opencode/` and `.crux/` harness overlays initially made the bridge return HTTP 409. Revision validation was narrowed to permit those exact untracked generated directories while still rejecting tracked-file changes.
+
+After restarting the bridge, `/health` passed at the exact SHA. An OpenCode semantic sentinel used the built-in grep for `releaseOrderPayments`, returned `SEMANTIC_CONTEXT_PRESENT`, and wrote a trace with `retrieval_mode: semantic`, `retrieval_status: ok`, source `chunkhound-host`, and five evidence items. No FTS substitution occurred.
+- Native, Crux FTS, and Crux semantic remain explicit conditions with no silent algorithm substitution.
+
+An independent Terra-high review caught the raw-command regression, missing replay status, missing health handoff, and bridge queueing risk. The bridge was then exercised across the real host boundary: warm uncached queries measured roughly eight seconds, cached queries roughly 50 ms, and a Harbor container reached the revision-bound health endpoint through `host.docker.internal`.
+
+## 2026-07-18 - The full semantic pair, without laundering the failures
+
+Two completed FTS-labelled captures were rejected as uplift evidence because their traces showed zero injected context. The first full semantic capture genuinely injected evidence, but OpenCode issued parallel greps faster than the bridge's two-second queue allowance: seven queries succeeded and six explicitly failed. We preserved it as `rejected-queue-timeouts` rather than silently changing the condition.
+
+The harness was then adapted to Luna's actual behavior: a 20-second bridge queue and 30-second client budget, both above the measured warm query latency. The rerun completed with 14/14 eligible greps enriched, 41 ChunkHound leads, source `chunkhound-host`, and no fallback or retrieval errors. It used 41 tools in 161.7 seconds; the native run used 51 tools in 166.3 seconds. That is a single observed pair, not a causal speed claim. A fresh Terra-high agent was assigned to judge answer quality against the pinned checkout so the builder would not grade its own work.
+
+The independent judge preferred the semantic answer on coverage because it found the direct `OrderChangeHelper.cancelOrder` orchestration that native omitted. Both answers were mostly correct and well cited. The judge also rejected one semantic explanation about a second reservation cancellation as unsupported and asked for more careful payment wording. The result is therefore “better coverage, still imperfect,” not a clean correctness win or a benchmark claim.

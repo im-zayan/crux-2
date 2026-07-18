@@ -6,7 +6,7 @@ Build a funny, visual OpenAI Build Week demo of the **capability–policy gap** 
 
 - agents can have a useful specialized tool available;
 - they still default to familiar, locally one-shottable actions such as Bash, grep, and broad reads;
-- Crux meets the agent on that habitual path and invisibly enriches the tool boundary with evidence it would not have chosen to retrieve;
+- Crux treats that habitual search as revealed intent, adds compact evidence it would not have chosen to retrieve, and still lets the agent's original grep proceed;
 - the effect should resemble “precognition” in the demo, while the sober description is **intent-conditioned tool-boundary enrichment** or **silent contextual steering**.
 
 The general use case is spelunking through unfamiliar codebases, especially when the user's vocabulary differs from the names and fields that encode the real behavior. Legacy business systems are the vivid extreme.
@@ -15,19 +15,19 @@ The general use case is spelunking through unfamiliar codebases, especially when
 
 Prioritize a compelling working demo over paper-grade evaluation.
 
-Use two public repositories in the commerce domain:
+The deadline-mode implementation narrowed the planned two-repository/eight-run
+matrix to one hard public repository plus a tiny qualification fixture:
 
-- **Legible:** [Vendure](https://github.com/vendurehq/vendure), pinned to `461da1a56a5cf701649fd74d324cec530cad4efb`.
 - **Archaeological:** [Apache OFBiz](https://github.com/apache/ofbiz-framework), pinned to `2bc6eefafc91857d2de72c968e1b197790f5451d`.
 
 Primary question:
 
 > When an order is fully or partially cancelled, what changes happen to order state, stock reservations, totals, payments, history, and notifications? Cite the exact implementation points for each claim. Distinguish direct logic from effects caused by state-machine callbacks, event handlers, declarative service rules, or other indirect mechanisms. If a subsystem is not changed automatically, say so explicitly.
 
-Run eight primary trials:
-
-- Vendure: Codex native, Codex + Crux, Claude Code native, Claude Code + Crux.
-- OFBiz: Codex native, Codex + Crux, Claude Code native, Claude Code + Crux.
+The primary artifact is OFBiz through Codex native and Codex + Crux (FTS) across
+a Codex capability gradient: 5.6 Sol high, 5.6 Luna low, and 5.3 Codex Spark
+low. Local Qwen remains an exploratory side result. Claude authentication,
+Vendure breadth, and hosted third-party inference were cut.
 
 Rerun only broken, interrupted, or obviously anomalous traces.
 
@@ -63,7 +63,7 @@ Treat these as hypotheses, not established facts:
 - correct context is subjectively invisible because it has low surprisal;
 - Crux universally improves accuracy or token efficiency.
 
-Use **capability–policy gap**, **one-shotability prior**, **silent contextual steering**, and **semantic distance** as the current vocabulary.
+Use **capability–policy gap**, **one-shotability prior**, **intent-conditioned search enrichment**, **silent contextual steering**, and **semantic distance** as the current vocabulary.
 
 ## Product shape
 
@@ -94,7 +94,7 @@ Assume this project will feel the consequences of today's setup choices within t
 
 - `HARNESS.md` — backward design from the final replay to artifacts, events, adapters, hooks, fixtures, and scoring.
 - `PAPER_BRIEF.md` — concept, demo narrative, hypotheses, and longer-term experimental framing.
-- `BENCHMARK_PLAN.md` — repository selection, primary task, lean eight-run plan, and optional future controls.
+- `BENCHMARK_PLAN.md` — actual deadline-mode matrix, original eight-run plan, and optional future controls.
 - `research/behavioral-foundations.md` — primary-source support and caveats.
 
 Update these documents as decisions change. Keep the lean Build Week plan at the top of `BENCHMARK_PLAN.md`; preserve larger ideas as future work rather than allowing them to block implementation.

@@ -46,22 +46,41 @@ The old code confirms that the prototype was substantially more than a semantic-
 - background indexing and post-edit invalidation;
 - intervention logging that can now become the normalized replay trace.
 
-The Build Week harness intentionally begins with a narrower Bash boundary and a smaller local index, but that is a qualification strategy rather than a claim that the earlier machinery was unnecessary.
+The Build Week harness intentionally begins with grep intent at Bash and native-search boundaries rather than the earlier multi-tool classifier, but that is a qualification strategy rather than a claim that the earlier machinery was unnecessary.
 
-The prior benchmark history also contained a custom Harbor adapter for Claude Code. After checking current Harbor 0.19 rather than assuming that work was obsolete, Crux 2 adopted Harbor as the shared Codex/Claude execution substrate and retained its own normalizer and replay contract.
+The prior benchmark history also contained a custom Harbor adapter for Claude Code. After checking current Harbor 0.19 rather than assuming that work was obsolete, Crux 2 adopted Harbor as the execution substrate and retained its own normalizer and replay contract. Claude authentication was later cut from the Build Week critical path; no Claude result is implied by this repo.
 
 The trailer script credits Claude Opus 4.6 in its final frame. Human recollection places the creative work around the Opus 4.5 era, so public provenance should simply say **Claude Opus** unless the exact model/version is independently verified from session records.
 
 ## What this build adds
 
-Crux 2 reframes and rebuilds the idea for current Codex and Claude Code:
+Crux 2 reframes and rebuilds the idea for current coding-agent harnesses:
 
 - a harness-independent enrichment core rather than a Claude-only plugin identity;
-- comparable native and Crux-enabled runs in both harnesses;
+- matched native and Crux-enabled Codex runs, an exploratory local Qwen condition, and an OpenCode plugin/SDK lane;
 - public repository examples that generalize the proprietary ERP lesson without naming or exposing the source system;
 - a shared trace format and side-by-side causal replay;
 - an explicit capability-policy-gap and one-shotability framing;
 - a transparent build log showing how Codex was used to plan and execute the adaptation.
+
+## Retrieval implementation provenance
+
+The active runtime is this repository's `crux/` package. Ignored
+`.vendor/crux-v1/` remains reference-only.
+
+The optional semantic path installs Zayan's ChunkHound fork at commit
+`7535fac543bee0bc27594f68392ebdc12ed56905` directly from the old project's
+vendor checkout. Its `chunks.db` is DuckDB, not SQLite. The adapter binds the
+index to the exact repository revision. The completed OFBiz semantic index uses
+Voyage `voyage-4-large` embeddings plus `rerank-2.5`. An earlier local Ollama
+attempt was interrupted and receives no performance or quality claim.
+
+That semantic path is host-only in this build. Harbor's “Crux on” trials use the
+small in-container FTS index; they must never be described as ChunkHound-enriched.
+One separate OpenCode sentinel did prove the semantic bridge end to end at the
+pinned OFBiz revision, with five `chunkhound-host` leads and no FTS fallback.
+The interrupted two-minute OFBiz indexing attempt produced partial database/WAL
+artifacts and is not evidence that ChunkHound is broken or slow.
 
 ## Public wording
 

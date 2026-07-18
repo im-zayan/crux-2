@@ -1,8 +1,21 @@
 # Repository benchmark plan
 
-> **Build Week mode:** This document records the fuller experimental shape, but the current implementation should use the lean eight-run plan below. Do not block the demo on paper-grade controls, repeated seeds, formal contamination elimination, or comprehensive scoring.
+> **Build Week result:** The original eight-run cross-vendor shape below was cut to protect the demo. The primary artifact is a matched OFBiz Crux on/off ladder across Codex 5.6 Sol high, 5.6 Luna low, and 5.3 Codex Spark low. Local Qwen is exploratory. Vendure and Claude remain future breadth, not missing acceptance criteria.
 
-## Lean Build Week run
+## Completed deadline-mode run
+
+| Repository | Agent | Native | Crux |
+|---|---|---:|---:|
+| Tiny qualification fixture | Codex 5.6 Sol | 1 | 1 |
+| Apache OFBiz | Codex 5.6 Sol | 1 | 1 (FTS) |
+| Apache OFBiz | Codex 5.6 Luna low | complete; stronger | complete (FTS); weaker citation precision |
+| Apache OFBiz | Codex 5.3 Spark low | complete; stronger | complete (FTS); fewer tools but weaker answer |
+| Tiny qualification fixture | local Qwen 3.6 | 1 | 1 (preflight) |
+| Apache OFBiz | local Qwen 3.6 | 1 | 1 (preflight; exploratory) |
+
+The original plan is retained below as future breadth.
+
+## Original lean Build Week plan
 
 Use:
 

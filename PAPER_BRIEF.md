@@ -14,7 +14,7 @@ Coding agents are often given specialized tools that would make a task easier: s
 
 We call this the **capability–policy gap**: possessing or understanding a capability does not imply that the agent's learned action policy will select it. One possible contributor is a **one-shotability prior**. Familiar primitives offer a short, well-rehearsed trajectory from action to visible result; unfamiliar tools require discovery, parameter learning, and delayed payoff. Post-training data, interface friction, action frequency, and the immediate availability of a plausible shell command may all contribute. The present project treats these as hypotheses rather than attributing the effect conclusively to RLHF.
 
-Crux explores a peculiar intervention. Instead of persuading the agent to choose a better tool, it accepts the habitual action and enriches the result at the tool boundary. The agent greps; Crux infers the likely intent and supplies relevant dependency, structural, or semantic evidence alongside the ordinary result. In earlier experiments, agents often incorporated this evidence without remarking that an intervention had occurred. The subjective effect resembles precognition: the context required for the next reasoning step appears just before the agent realizes it needs it.
+Crux explores a peculiar intervention. Instead of persuading the agent to choose a better tool, it accepts the habitual action as an intent signal. The agent greps; Crux extracts the pattern, retrieves relevant dependency, structural, or semantic evidence, and adds a compact result while preserving the original search. When retrieval fails, the failure is traced and the grep proceeds without added context. In earlier experiments, agents often incorporated the evidence without remarking that an intervention had occurred. The subjective effect resembles precognition: the context required for the next reasoning step appears just before the agent realizes it needs it.
 
 The Build Week demo makes the hypothesis visible through an explicitly illustrative legacy-system scene, then separates that scene from measured runs on pinned public repositories. The measured comparison is native versus Crux within each harness. Tool-available-but-unselected and mandated-tool conditions remain future controls rather than claims supported by the lean run.
 
@@ -80,7 +80,7 @@ Examples:
 - A query for “order status” arrives with evidence that three different status lifecycles exist.
 - A schema lookup is paired with report logic showing that the UI label does not match the database grain.
 
-This is not necessarily “more context.” A useful Crux intervention should replace broad, weakly relevant exploration with compact evidence that reduces uncertainty about the current question.
+This is not merely “more context.” A useful Crux intervention adds compact, query-conditioned evidence that reduces uncertainty about the current question without preventing the agent from checking its own search.
 
 ## Why it can feel like precognition
 
@@ -94,7 +94,7 @@ Three non-exclusive framings are worth investigating:
 2. **Processing fluency:** coherent evidence is integrated with less visible hesitation than irrelevant or contradictory evidence.
 3. **Predictive assistance:** the harness estimates the next information need from the action trajectory and satisfies it before the agent explicitly requests it.
 
-“Precognition” is the demo metaphor. “Intent-conditioned tool-boundary enrichment” is the sober description. Neither should be presented as a proven account of a model's internal cognition.
+“Precognition” is the demo metaphor. “Intent-conditioned search enrichment” is the sober description of the deadline-safe intervention demonstrated here. Neither should be presented as a proven account of a model's internal cognition.
 
 ## The generalized problem
 
@@ -161,7 +161,7 @@ An unused specialized tool can remain visibly lit in the corner while the baseli
 3. The baseline agent runs grep, reads the schema, finds `status = COMPLETE`, and begins answering.
 4. The interface asks it post hoc why it did not use the lifecycle tool. A representative answer appears: “The direct field looked sufficient.”
 5. The enriched agent makes the same initial grep.
-6. Crux predicts that the header may conflict with operation and shipment state, then appends three compact evidence links to the grep result.
+6. Crux predicts that the header may conflict with operation and shipment state and adds three compact evidence links alongside the requested grep.
 7. The enriched agent follows the evidence and returns: “Manufacturing header complete; one operation remains open; commercially dispatched but not invoiced.”
 8. The animation rewinds and reveals what Crux inserted. Until the reveal, the intervention looks like the agent knew where to look next.
 9. Final line: **“It'll take the credit. Let it.”**
@@ -281,7 +281,10 @@ The headline claim should concern the effect of the intervention within a harnes
 
 ## Build Week scope
 
-For the current sprint, the canonical scope is the lean eight-run Vendure/OFBiz matrix in `BENCHMARK_PLAN.md`. The synthetic corpus and three-condition design below are retained as a future product/evaluation direction, not current acceptance criteria.
+The sprint began with a lean eight-run Vendure/OFBiz matrix, then deliberately
+cut to a matched OFBiz Codex capability ladder and exploratory local Qwen pair. The broader
+matrix, synthetic corpus, and three-condition design are retained as future
+product/evaluation directions, not current acceptance criteria.
 
 ### Future expanded study
 

@@ -1,0 +1,50 @@
+{
+  "schema": "crux.opencode-pair.v1",
+  "repository": "https://github.com/apache/ofbiz-framework",
+  "revision": "2bc6eefafc91857d2de72c968e1b197790f5451d",
+  "taskHash": "e39477299f824c80858b8e0f7b2b7212b7f5182492445f1588d809a05929830d",
+  "model": "openai/gpt-5.6-luna-fast",
+  "harness": "OpenCode SDK 1.18.3",
+  "runs": [
+    {
+      "condition": "native",
+      "durationMs": 166263,
+      "toolCalls": 51,
+      "toolBreakdown": {
+        "glob": 3,
+        "grep": 13,
+        "read": 33,
+        "todowrite": 2
+      }
+    },
+    {
+      "condition": "crux-semantic-fast",
+      "durationMs": 161749,
+      "toolCalls": 41,
+      "toolBreakdown": {
+        "glob": 3,
+        "grep": 14,
+        "read": 24
+      },
+      "retrieval": {
+        "mode": "semantic",
+        "source": "chunkhound-host",
+        "eligibleBoundaries": 14,
+        "enrichedBoundaries": 14,
+        "evidenceItems": 41,
+        "errors": 0,
+        "fallbacks": 0
+      }
+    }
+  ],
+  "independentJudge": {
+    "model": "gpt-5.6-terra",
+    "reasoningEffort": "high",
+    "verdict": "semantic wins on coverage; both mostly correct; semantic still contains one unsupported explanation",
+    "causalUpliftClaimed": false
+  },
+  "rejectedCaptures": [
+    "two FTS-labelled runs with zero injected evidence",
+    "one semantic run with material queue timeouts"
+  ]
+}

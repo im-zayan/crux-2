@@ -13,6 +13,8 @@ This Build Week repo contains:
   model's cross-layer reading;
 - portable, sanitized replay fixtures and a compressed build log of human steer
   plus Codex project management.
+- an OpenCode plugin and SDK runner that intercept ordinary Bash or built-in
+  grep calls without requiring the model to select a new retrieval tool.
 
 ## Show the demo
 
@@ -31,6 +33,18 @@ python3 -m unittest discover -s tests -v
 git diff --check
 ```
 
+Run an isolated OpenCode condition with:
+
+```bash
+npm run bench:opencode -- \
+  --condition native \
+  --prompt bench/prompts/ofbiz-cancel.md \
+  --output runs/opencode/example.json
+```
+
+Set `--condition crux` to enable the project-local boundary plugin. Each run
+starts its own server and saves the SDK's typed session capture.
+
 The matched OFBiz artifacts live in `demo/fixtures/ofbiz-codex-pair/`. Both
 5.6 Sol answers were independently scored correct and citation-supported. The
 FTS-enriched answer won narrowly on completeness but used 30 tool calls and 451s
@@ -39,10 +53,11 @@ accuracy win.
 
 ## Retrieval provenance
 
-Harbor “Crux on” runs in this repo use the small in-container FTS index. The
-optional host-only semantic path reuses Zayan's pinned ChunkHound fork with local
-Ollama embeddings; it is **not** connected to Harbor and receives no credit for
-those benchmark results. See `PROVENANCE.md`, `HARNESS.md`, and `BUILD_LOG.md`.
+Harbor “Crux on” runs in this repo use the small in-container FTS index. A
+separate OpenCode smoke proved the host-only semantic path against the exact
+pinned OFBiz revision: five ChunkHound/Voyage leads reached a built-in grep call,
+with no FTS fallback. It receives no credit for earlier Harbor FTS results. See
+`PROVENANCE.md`, `HARNESS.md`, and `BUILD_LOG.md`.
 
 The earlier prototype and a proprietary ERP-system investigation were genuine
 prior work. Build Week's contribution is the generalized hypothesis, observable

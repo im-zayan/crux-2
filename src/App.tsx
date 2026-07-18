@@ -118,12 +118,12 @@ function App() {
         <div className="hero-copy">
           <p className="eyebrow"><span />The capability-policy gap</p>
           <h1>I just reached<br />for <em>Bash.</em></h1>
-          <p className="hero-deck">An illustrative scene: two capable agents enter the same unfamiliar codebase. One boundary quietly adds evidence for the next move.</p>
+          <p className="hero-deck">Two Luna Fast agents enter the same unfamiliar codebase. One boundary turns a habitual grep into the evidence the agent meant to find.</p>
         </div>
         <aside className="thesis-card">
           <Sparkle size={24} weight="fill" aria-hidden="true" />
           <p>Crux does not ask the agent to abandon its habits. It meets the habit at the boundary and changes what arrives next.</p>
-          <span>Intent-conditioned tool-boundary enrichment</span>
+          <span>Intent-conditioned search enrichment</span>
         </aside>
       </header>
 
@@ -134,8 +134,8 @@ function App() {
 
       <aside className="qualification-note" aria-label="Replay and qualification note">
         <div><Info size={20} weight="fill" /></div>
-        <p><strong>Illustrative hypothesis scene.</strong> This local replay is a teaching fixture, not a scored trial or a claim that native Codex failed.</p>
-        <p><span>Tiny-fixture qualification</span> Native Codex: correct. Codex + Crux: correct. Crux injected 7 events and was slower with more context.</p>
+        <p><strong>Recorded OpenCode run.</strong> Same Luna Fast model, task, repository SHA, and native tools. One run per condition.</p>
+        <p><span>Injection gate</span> Semantic: 14/14 eligible greps enriched, 41 leads, zero fallback or retrieval errors.</p>
       </aside>
 
       <section className="local-signal" aria-labelledby="local-signal-title">
@@ -160,15 +160,15 @@ function App() {
         </div>
         <p className="signal-caveat">One task and one run per condition: sane hackathon evidence, not a model leaderboard. Times are agent execution; quality was judged from cited checked-out behavior.</p>
         <div className="frontier-result">
-          <span>What this changed</span>
-          <strong>Hooks solve delivery. They do not make weak retrieval strong.</strong>
-          <p>The next honest condition is a warmed, exact-revision semantic index. It must return semantic evidence or fail visibly—never silently become FTS.</p>
+          <span>The semantic pair</span>
+          <strong>Better coverage. Still imperfect.</strong>
+          <p>Terra-high preferred the semantic answer because it found the direct cancellation orchestrator native missed, while also flagging one unsupported explanation. The run used 41 tools / 161.7s versus native at 51 / 166.3s; one pair is not causal proof.</p>
         </div>
       </section>
 
       <section className="replay" aria-label="Side-by-side agent replay">
         <div className="replay-head">
-          <div><p className="eyebrow"><span />Illustrative observable replay</p><h2>Same question. A hypothesis about the next move.</h2></div>
+          <div><p className="eyebrow"><span />Recorded observable replay</p><h2>Same question. Two actual trajectories.</h2></div>
           <div className="metric-set" aria-label="Replay metrics">
             <span><Clock size={16} /> {progress}% replayed</span>
             <span><Eye size={16} /> no hidden reasoning</span>
@@ -187,8 +187,8 @@ function App() {
       </section>
 
       <section className="reading" aria-labelledby="reading-title">
-        <div><p className="eyebrow"><span />What changed</p><h2 id="reading-title">The tool call was not the intervention.</h2></div>
-        <p>The illustrative enriched lane reaches for the same shell command. Crux only adds compact, falsifiable leads at that familiar boundary: direct logic, declarative rules, and side effects that the first match cannot explain.</p>
+        <div><p className="eyebrow"><span />What changed</p><h2 id="reading-title">The grep became the interface.</h2></div>
+        <p>The Crux lane reaches for the same shell command. Its pattern reveals the current hypothesis. Crux adds compact, falsifiable leads while preserving the original grep; on failure, nothing is injected.</p>
       </section>
 
       <section className="reveal" aria-labelledby="reveal-title">

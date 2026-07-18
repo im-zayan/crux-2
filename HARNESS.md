@@ -102,7 +102,7 @@ Raw output is append-only. Reruns receive new IDs; nothing overwrites a prior tr
 
 ## 5. Harness adapter contract
 
-Codex and Claude Code differ in flags, streams, and hook configuration. Those differences live behind adapters rather than leaking into scoring or replay.
+Codex, OpenCode, and Claude Code differ in flags, streams, and hook configuration. Those differences live behind adapters rather than leaking into scoring or replay.
 
 Harbor 0.19 is the execution substrate. It already supplies isolated Docker trials, native Codex and Claude Code adapters, version pinning, raw stream and session capture, ATIF trajectories, timing, retries, and artifact collection. Crux adds two thin subclasses that seed the hook configuration and index; it does not reimplement process orchestration.
 
@@ -116,13 +116,19 @@ normalize(run)   map native records into crux.trace.v1
 finalize(run)    hash artifacts and mark anomalies
 ```
 
-Both conditions use the same prompt, repository pin, timeout, sandbox posture, and allowed native tools. Crux on adds only the vetted hook configuration and index pointer. It must not weaken the baseline or give the enriched condition a different task description.
+All conditions use the same prompt, repository pin, timeout, sandbox posture, and allowed native tools. Crux adds only the vetted hook configuration and declared index pointer. At a grep boundary it extracts the actual pattern rather than treating the whole Bash program as intent. A successful retrieval adds compact evidence while the agent's original grep still runs. A timeout, error, or empty result is recorded externally and returns no hook context; a materially affected semantic trial is anomalous and must not be silently relabeled or substituted with FTS.
 
 Qualification is a separate fast fixture. We prove stream parsing and hooks on a tiny repository before spending time or tokens on Vendure or OFBiz.
 
+OpenCode uses a project-local plugin and the official SDK. One process owns one
+condition, creates a typed session, captures message/tool parts, and exits. The
+plugin covers both Bash `rg`/`grep` before execution and OpenCode's built-in
+`grep` after execution; the agent does not receive a new specialist tool to
+remember.
+
 ## 6. Crux boundary
 
-The Build Week adapter meets the policy where it already goes. The first delivery seam is `PreToolUse` for the familiar shell boundary (`Bash` in both hook matchers, including Codex `exec_command`). Read and search boundaries may be added only if qualification traces show they materially improve coverage.
+The Build Week adapter meets the policy where it already goes. Codex uses `PreToolUse` for Bash. OpenCode covers both Bash and its native grep because its live OFBiz trace showed that Luna preferred the built-in search tool for all 15 searches. Read and glob remain out of scope.
 
 On each eligible call, Crux:
 
@@ -152,7 +158,11 @@ The reduced reference copy has been verified as ignored by Git and is about 392 
 
 ## 8. Experiment matrix
 
-The primary artifact is eight runs:
+The deadline-mode artifact is a matched OFBiz Codex pair plus exploratory local
+Qwen runs. The eight-run matrix below is the preserved breadth plan, not the
+current acceptance gate.
+
+The original breadth plan was eight runs:
 
 | Repository | Harness | Crux off | Crux on |
 | --- | --- | --- | --- |

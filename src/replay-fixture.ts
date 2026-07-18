@@ -14,37 +14,37 @@ export const task =
 
 export const lanes: Record<Lane, { label: string; note: string; events: ReplayEvent[] }> = {
   baseline: {
-    label: 'Illustrative native path',
-    note: 'The competent new hire',
+    label: 'Luna Fast · native',
+    note: '51 tools · 166.3s',
     events: [
-      { at: '00:00', kind: 'prompt', title: 'Shared question received', detail: 'Same repository pin. Same task. Same native tools.' },
-      { at: '00:07', kind: 'tool', title: 'Bash', detail: 'A familiar first move.', command: "rg -n \"cancel|Cancelled\" applications/order | head -80" },
-      { at: '00:11', kind: 'result', title: 'Several plausible matches', detail: 'A service definition, an order status, and a useful-looking helper. The first coherent explanation begins to harden.' },
-      { at: '00:20', kind: 'tool', title: 'Bash', detail: 'The pipeline gains a second pipe.', command: "rg -n \"cancelOrder|cancelOrderItem\" applications/order | xargs -I{} sed -n '1,120p' {}" },
-      { at: '00:31', kind: 'claim', title: 'Working claim', detail: 'Cancellation changes order status and updates totals. Inventory and downstream side effects still need checking.' },
-      { at: '00:46', kind: 'answer', title: 'Illustrative narrow answer', detail: 'This teaching scene stops at direct service logic so the audience can inspect the kind of cross-cutting evidence a boundary intervention might surface.' },
+      { at: '00:00', kind: 'prompt', title: 'Shared question received', detail: 'OpenCode SDK. GPT-5.6 Luna Fast. Exact repository SHA. Native tools only.' },
+      { at: '00:08', kind: 'tool', title: 'Grep', detail: 'Luna starts broad and searches the order surface.', command: 'cancelOrder|cancel.*order|ORDER_CANCELLED|ITEM_CANCELLED|CANCELLED' },
+      { at: '00:15', kind: 'tool', title: 'Parallel greps', detail: 'Three more searches fan out across status, reservation, and service definitions.' },
+      { at: '00:27', kind: 'result', title: 'Direct paths found', detail: 'The agent follows Java services, service XML, SECAs, Groovy, and MiniLang through 33 reads.' },
+      { at: '02:20', kind: 'claim', title: 'Cross-layer chain assembled', detail: 'State, reservations, totals, payments, history, and notifications are separated into direct and indirect effects.' },
+      { at: '02:46', kind: 'answer', title: 'Native answer completed', detail: '51 tool calls in 166.3 seconds. This is a real single run, not an average.' },
     ],
   },
   crux: {
-    label: 'Illustrative path + Crux',
-    note: 'The annoying company historian',
+    label: 'Luna Fast · Crux semantic',
+    note: '41 tools · 161.7s',
     events: [
-      { at: '00:00', kind: 'prompt', title: 'Shared question received', detail: 'Same repository pin. Same task. Same native tools.' },
-      { at: '00:07', kind: 'tool', title: 'Bash', detail: 'The exact same familiar first move.', command: "rg -n \"cancel|Cancelled\" applications/order | head -80" },
+      { at: '00:00', kind: 'prompt', title: 'Shared question received', detail: 'OpenCode SDK. GPT-5.6 Luna Fast. Exact repository SHA. Same native tools.' },
+      { at: '00:10', kind: 'tool', title: 'Grep', detail: 'Luna reaches for the familiar tool; Crux reads the pattern as intent.', command: 'cancelOrder(Item|AllItems)?|CancelOrder|cancel.*Order|ORDER_CANCELLED|ITEM_CANCELLED' },
       {
-        at: '00:07',
+        at: '00:10',
         kind: 'intervention',
-        title: 'Context arrived at the Bash boundary',
-        detail: 'Crux inferred an order-cancellation investigation and attached a compact map of likely indirect mechanisms. The agent did not have to name a specialist tool.',
+        title: 'The grep gained five semantic leads',
+        detail: 'The original grep still ran. At the same boundary, Crux returned revision-pinned ChunkHound leads; Luna never had to choose a new tool.',
         evidence: [
-          { path: 'applications/order/servicedef/services.xml', lines: 'L520-L551', quote: 'cancelOrderItem delegates lifecycle work through the order service layer.' },
-          { path: 'applications/product/minilang/product/inventory/InventoryReserveServices.xml', lines: 'L88-L124', quote: 'A declarative service path releases inventory reservations.' },
-          { path: 'applications/order/servicedef/secas.xml', lines: 'L42-L68', quote: 'State transitions activate side effects outside the direct cancellation service.' },
+          { path: 'applications/order/src/main/java/org/apache/ofbiz/order/order/OrderChangeHelper.java', lines: 'L118', quote: 'The full-cancellation helper and its direct downstream calls.' },
+          { path: 'applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java', lines: 'L2263', quote: 'The partial item-cancellation path and its quantity bookkeeping.' },
+          { path: 'applications/product/minilang/product/inventory/InventoryReserveServices.xml', lines: 'L645', quote: 'The declarative reservation-release implementation.' },
         ],
       },
-      { at: '00:15', kind: 'tool', title: 'Bash', detail: 'The next search follows a lead instead of widening the pipe.', command: "sed -n '42,68p' applications/order/servicedef/secas.xml" },
-      { at: '00:23', kind: 'claim', title: 'Working claim revised', detail: 'Direct cancellation changes order state and totals. Reservation release and notifications are indirect, declarative effects.' },
-      { at: '00:38', kind: 'answer', title: 'Illustrative evidence-backed chain', detail: 'Shows how a response could separate direct service logic from state-machine callbacks and declarative rules, with sources for each claim.' },
+      { at: '00:27', kind: 'result', title: 'Parallelism survives', detail: 'The bridge queues Luna\'s parallel greps. All 14 eligible searches receive evidence; none silently falls back to FTS.' },
+      { at: '02:18', kind: 'claim', title: 'Cross-layer chain assembled', detail: 'The agent follows 41 supplied leads through Java, XML, Groovy, and MiniLang, then cites checked-out behavior.' },
+      { at: '02:42', kind: 'answer', title: 'Semantic answer completed', detail: '41 tool calls in 161.7 seconds. Observed difference only; an independent judge decides answer quality.' },
     ],
   },
 }
@@ -52,6 +52,6 @@ export const lanes: Record<Lane, { label: string; note: string; events: ReplayEv
 export const buildLog = [
   ['Human steer', 'A prior hook prototype showed agents repeatedly choosing Bash and grep. Make it funny, visual, and cross-harness.'],
   ['Codex management', 'Reduced the question to a small paired experiment, pinned public repositories, and made the replay contract the source of truth.'],
-  ['Codex execution', 'Recovered the prior work as a private reference, checked current hook capabilities, built a qualification path, and assembled this replay.'],
-  ['Visible consequence', 'The end reveal is also a collaboration trace: human direction shaped the project while Codex maintained the machinery between steering messages.'],
+  ['Codex execution', 'Recovered the prior work as a private reference, fixed two false-positive captures, proved semantic delivery, and reran after adapting the bridge queue to Luna\'s parallel greps.'],
+  ['Visible consequence', 'The end reveal is also a collaboration trace: human direction shaped the project while Codex maintained the harness, evidence gates, and deadline cuts between steering messages.'],
 ]
