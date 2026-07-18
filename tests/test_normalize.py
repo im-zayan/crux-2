@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bench.normalize import MAX_FINAL, normalize
+from bench.normalize import MAX_FINAL, ToolBoundary, _match_boundary, normalize
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,13 +45,20 @@ class NormalizeTests(unittest.TestCase):
             (root / "hooks.jsonl").write_text("".join(json.dumps(item) + "\n" for item in hooks))
         return root
 
-    def make_harbor_trial(self, root: Path) -> Path:
+    def make_harbor_trial(
+        self,
+        root: Path,
+        *,
+        task_checksum: str = "a" * 64,
+        prompt: str = "Explain cancellation behavior.",
+    ) -> Path:
         root.mkdir()
         (root / "agent").mkdir()
         (root / "result.json").write_text(
             json.dumps(
                 {
                     "task_name": "synthetic-qualification",
+                    "task_checksum": task_checksum,
                     "finished_at": "2026-07-18T12:00:04Z",
                     "exception_info": {"exception_type": "SyntheticFailure"},
                     "agent_execution": {
@@ -71,7 +78,7 @@ class NormalizeTests(unittest.TestCase):
                             "step_id": 1,
                             "timestamp": "2026-07-18T12:00:01Z",
                             "source": "user",
-                            "message": "<permissions instructions>private setup</permissions instructions>",
+                            "message": f"<permissions instructions>private setup</permissions instructions>{prompt}",
                         },
                         {
                             "step_id": 2,
@@ -201,6 +208,17 @@ class NormalizeTests(unittest.TestCase):
             self.assertIsNone(intervention["payload"]["callId"])
             self.assertEqual(intervention["payload"]["matchStatus"], "unmatched")
 
+    def test_empty_boundary_never_matches_and_ambiguous_containment_is_refused(self) -> None:
+        empty = ToolBoundary("empty", "2026-07-18T12:00:01Z", "")
+        ambiguous = [
+            ToolBoundary("one", "2026-07-18T12:00:01Z", "wrapper rg orders"),
+            ToolBoundary("two", "2026-07-18T12:00:02Z", "other rg orders"),
+        ]
+
+        self.assertIsNone(_match_boundary({"tool_input": {"command": "rg orders"}}, [empty]))
+        self.assertIsNone(_match_boundary({"tool_input": {"command": "rg orders"}}, ambiguous))
+        self.assertFalse(any(boundary.matched for boundary in ambiguous))
+
     def test_checked_in_success_fixture_has_interventions_mid_trace(self) -> None:
         run_dir = SUCCESS_FIXTURE / "runs/qualification-codex-crux-success"
         events = self.read_events(run_dir)
@@ -232,37 +250,75 @@ class NormalizeTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 normalize(second, output, run_id="crux", append=True)
 
-    def test_experiment_and_run_started_preserve_public_provenance(self) -> None:
+    def test_experiment_and_run_started_preserve_explicit_public_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(
+                root / "raw",
+            )
+            output = root / "bundle"
+            task_hash = "b" * 64
+            run_dir = normalize(
+                source,
+                output,
+                run_id="provenance",
+                repository="https://github.com/apache/ofbiz-framework",
+                repository_pin="2bc6eefafc91857d2de72c968e1b197790f5451d",
+                repository_label="Apache OFBiz",
+                task_label="OFBiz cancellation semantics",
+                public_label="Codex + Crux",
+                public_task_hash=task_hash,
+            )
+            started = self.read_events(run_dir)[0]["payload"]
+            experiment = json.loads((output / "experiment.json").read_text())
+
+            self.assertEqual(started["repository"], "https://github.com/apache/ofbiz-framework")
+            self.assertEqual(started["repositoryPin"], "2bc6eefafc91857d2de72c968e1b197790f5451d")
+            self.assertEqual(started["task"], "OFBiz cancellation semantics")
+            self.assertEqual(started["taskHash"], task_hash)
+            self.assertTrue(started["provenanceComplete"])
+            self.assertIn("clockOrigin", started)
+            self.assertEqual(experiment["runs"][0]["label"], "Codex + Crux")
+            self.assertEqual(experiment["presentationOrder"], ["provenance"])
+            self.assertEqual(experiment["repositories"][0]["pin"], "2bc6eefafc91857d2de72c968e1b197790f5451d")
+            self.assertEqual(experiment["repositories"][0]["label"], "Apache OFBiz")
+            self.assertEqual(experiment["tasks"][0]["hash"], task_hash)
+            self.assertTrue(experiment["provenanceComplete"])
+
+    def test_raw_config_private_provenance_is_never_exported_automatically(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = self.make_raw(
                 root / "raw",
                 manifest={
-                    "repository": "https://github.com/example/commerce",
-                    "repository_pin": "abc123",
-                    "repository_label": "Archaeological commerce",
-                    "task_name": "cancel-semantics",
-                    "task_hash": "task-sha",
-                    "task_version": "v1",
-                    "public_label": "Codex + Crux",
+                    "repository": "ssh://git@private.corp.invalid/secret.git",
+                    "repository_label": "Project Nightshade",
+                    "task_name": "customer-acquisition-private-host",
+                    "public_label": "VIP customer run",
                 },
             )
             output = root / "bundle"
-            run_dir = normalize(source, output, run_id="provenance")
-            started = self.read_events(run_dir)[0]["payload"]
+            run_dir = normalize(source, output, run_id="private-source")
+            rendered = (run_dir / "events.jsonl").read_text() + (output / "experiment.json").read_text()
+
+            for private in ("private.corp.invalid", "Project Nightshade", "customer-acquisition", "VIP customer"):
+                self.assertNotIn(private, rendered)
+            self.assertFalse(json.loads((output / "experiment.json").read_text())["provenanceComplete"])
+
+    def test_pair_identity_uses_public_prompt_not_raw_harbor_checksum(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            first = self.make_harbor_trial(root / "first", task_checksum="1" * 64, prompt="Same public task")
+            second = self.make_harbor_trial(root / "second", task_checksum="2" * 64, prompt="Same public task")
+            output = root / "bundle"
+            normalize(first, output, run_id="native")
+            normalize(second, output, run_id="crux", append=True)
             experiment = json.loads((output / "experiment.json").read_text())
 
-            self.assertEqual(started["repository"], "https://github.com/example/commerce")
-            self.assertEqual(started["repositoryPin"], "abc123")
-            self.assertEqual(started["task"], "cancel-semantics")
-            self.assertEqual(started["taskHash"], "task-sha")
-            self.assertEqual(started["taskVersion"], "v1")
-            self.assertIn("clockOrigin", started)
-            self.assertEqual(experiment["runs"][0]["label"], "Codex + Crux")
-            self.assertEqual(experiment["presentationOrder"], ["provenance"])
-            self.assertEqual(experiment["repositories"][0]["pin"], "abc123")
-            self.assertEqual(experiment["repositories"][0]["label"], "Archaeological commerce")
-            self.assertEqual(experiment["tasks"][0]["hash"], "task-sha")
+            self.assertEqual(experiment["runs"][0]["taskId"], experiment["runs"][1]["taskId"])
+            self.assertEqual(len(experiment["tasks"]), 1)
+            self.assertNotEqual(experiment["tasks"][0]["hash"], "1" * 64)
+            self.assertNotEqual(experiment["tasks"][0]["hash"], "2" * 64)
 
     def test_secrets_envelopes_and_internal_ids_are_scrubbed(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

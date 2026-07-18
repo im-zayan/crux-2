@@ -13,7 +13,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -284,13 +283,21 @@ def _match_boundary(record: dict[str, Any], boundaries: list[ToolBoundary]) -> T
     needle = _normalized_command(_hook_command(record))
     if not needle:
         return None
-    for boundary in boundaries:
-        if boundary.matched:
-            continue
-        haystack = boundary.normalized_arguments
-        if needle == haystack or needle in haystack or haystack in needle:
-            boundary.matched = True
-            return boundary
+    available = [boundary for boundary in boundaries if not boundary.matched and boundary.normalized_arguments]
+    exact = [boundary for boundary in available if needle == boundary.normalized_arguments]
+    if len(exact) == 1:
+        exact[0].matched = True
+        return exact[0]
+    if exact:
+        return None
+    contained = [
+        boundary
+        for boundary in available
+        if needle in boundary.normalized_arguments or boundary.normalized_arguments in needle
+    ]
+    if len(contained) == 1:
+        contained[0].matched = True
+        return contained[0]
     return None
 
 
@@ -319,6 +326,29 @@ def _public_task_prompt(text: Any) -> str:
         previous = text
         text = ENVELOPE_BLOCK.sub("", text)
     return _bounded_text(text.strip(), MAX_MESSAGE)
+
+
+def _trajectory_task_hash(trajectory: dict[str, Any]) -> str | None:
+    steps = trajectory.get("steps") if isinstance(trajectory.get("steps"), list) else []
+    prompts = [
+        prompt
+        for step in steps
+        if isinstance(step, dict)
+        and step.get("source") == "user"
+        and (prompt := _public_task_prompt(step.get("message")))
+    ]
+    if not prompts:
+        return None
+    return hashlib.sha256("\n\n".join(prompts).encode("utf-8")).hexdigest()
+
+
+def _safe_public_hash(value: Any) -> str | None:
+    if not isinstance(value, str) or not value:
+        return None
+    stripped = value.strip().lower()
+    if re.fullmatch(r"[0-9a-f]{32,128}", stripped):
+        return stripped
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _atif_events(
@@ -514,12 +544,12 @@ def normalize(
     *,
     run_id: str | None = None,
     append: bool = False,
-    replace: bool = False,
     repository: str | None = None,
     repository_pin: str | None = None,
     repository_label: str | None = None,
     task_label: str | None = None,
     public_label: str | None = None,
+    public_task_hash: str | None = None,
 ) -> Path:
     """Write one self-contained sanitized replay bundle and return its run directory."""
     source = source.resolve()
@@ -534,12 +564,8 @@ def normalize(
     run_dir = output / "runs" / selected_run_id
     excerpts_dir = output / "excerpts"
     experiment_path = output / "experiment.json"
-    if append and replace:
-        raise ValueError("append and replace are mutually exclusive")
     if run_dir.exists():
-        if not replace:
-            raise FileExistsError(f"run already exists: {selected_run_id}; choose a unique run ID or use --replace")
-        shutil.rmtree(run_dir)
+        raise FileExistsError(f"run already exists: {selected_run_id}; choose a unique run ID")
     elif experiment_path.exists() and not append:
         raise FileExistsError("experiment already exists; use --append with a unique run ID")
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -551,26 +577,29 @@ def normalize(
         else result.get("started_at")
     )
     writer = EventWriter(selected_run_id, origin, [])
-    task_config = config.get("task") if isinstance(config.get("task"), dict) else {}
-    task_name = result.get("task_name") or task_config.get("path") or config.get("task_name")
-    task_hash = result.get("task_checksum") or config.get("task_hash")
-    task_version = config.get("task_version") or task_config.get("version")
-    repository_url = repository or config.get("repository") or config.get("repository_url")
-    pin = repository_pin or config.get("repository_pin") or config.get("commit")
-    repo_label = repository_label or config.get("repository_label") or repository_url
-    chosen_task_label = task_label or config.get("task_label") or task_name
-    chosen_public_label = public_label or config.get("public_label") or f"{metadata['agent']} ({metadata['condition']})"
+    trajectory = _read_json(source / "agent" / "trajectory.json")
+    derived_task_hash = _safe_public_hash(public_task_hash) or _trajectory_task_hash(trajectory)
+    task_hash = derived_task_hash
+    task_hash = task_hash or hashlib.sha256(b"unspecified-public-task").hexdigest()
+    source_task_checksum = _safe_public_hash(result.get("task_checksum")) if is_harbor else None
+    repository_url = repository or ""
+    pin = repository_pin or ""
+    repo_label = repository_label or repository_url or "Unspecified repository"
+    chosen_task_label = task_label or "Public task"
+    chosen_public_label = public_label or f"{metadata['agent']} ({metadata['condition']})"
+    provenance_complete = bool(derived_task_hash) and all((repository, repository_pin, task_label, public_label))
     agent_config = config.get("agent") if isinstance(config.get("agent"), dict) else {}
     agent_kwargs = agent_config.get("kwargs") if isinstance(agent_config.get("kwargs"), dict) else {}
     writer.emit(
         "run.started",
         {
             **metadata,
-            "task": _bounded_text(task_name, 240),
+            "task": _bounded_text(chosen_task_label, 240),
             "taskHash": _bounded_text(task_hash, 128),
-            "taskVersion": _bounded_text(task_version, 80),
+            "sourceTaskChecksum": _bounded_text(source_task_checksum, 128),
             "repository": _bounded_text(repository_url, 300),
             "repositoryPin": _bounded_text(pin, 128),
+            "provenanceComplete": provenance_complete,
             "clockOrigin": origin.isoformat() if origin else None,
             "reasoningEffort": _bounded_text(agent_kwargs.get("reasoning_effort"), 40),
         },
@@ -589,7 +618,6 @@ def normalize(
 
     final_holder: list[str] = []
     boundaries: list[ToolBoundary] = []
-    trajectory = _read_json(source / "agent" / "trajectory.json")
     if trajectory:
         _atif_events(writer, trajectory, final_holder=final_holder, boundaries=boundaries)
     else:
@@ -661,12 +689,13 @@ def normalize(
     existing = _read_json(experiment_path)
     existing_runs = existing.get("runs") if isinstance(existing.get("runs"), list) else []
     repository_id = hashlib.sha256(f"{repository_url or ''}\0{pin or ''}".encode()).hexdigest()[:12]
-    task_id = hashlib.sha256(f"{task_name or ''}\0{task_hash or ''}".encode()).hexdigest()[:12]
+    task_id = hashlib.sha256(task_hash.encode()).hexdigest()[:12]
     run_entry = {
         "runId": selected_run_id,
         "label": _bounded_text(chosen_public_label, 160),
         "repositoryId": repository_id,
         "taskId": task_id,
+        "provenanceComplete": provenance_complete,
     }
     runs = [item for item in existing_runs if isinstance(item, dict) and item.get("runId") != selected_run_id]
     runs.append(run_entry)
@@ -690,14 +719,15 @@ def normalize(
     tasks.append(
         {
             "id": task_id,
-            "name": _bounded_text(task_name, 240),
+            "name": _bounded_text(chosen_task_label, 240),
             "label": _bounded_text(chosen_task_label, 160),
             "hash": _bounded_text(task_hash, 128),
-            "version": _bounded_text(task_version, 80),
         }
     )
+    previous_complete = existing.get("provenanceComplete") is True if existing else True
     experiment = {
         "schema": "crux.replay.v1",
+        "provenanceComplete": previous_complete and provenance_complete,
         "repositories": repositories,
         "tasks": tasks,
         "runs": runs,
@@ -713,24 +743,24 @@ def main() -> None:
     parser.add_argument("output", type=Path, help="Replay bundle directory to create or extend")
     parser.add_argument("--run-id", help="Public stable run identifier (defaults to the source trial name)")
     parser.add_argument("--append", action="store_true", help="Add a run and refuse to replace an existing run ID")
-    parser.add_argument("--replace", action="store_true", help="Explicitly replace an existing run ID")
-    parser.add_argument("--repository", help="Public repository URL or stable identifier")
-    parser.add_argument("--repository-pin", help="Exact public repository commit")
+    parser.add_argument("--repository", required=True, help="Public repository URL or stable identifier")
+    parser.add_argument("--repository-pin", required=True, help="Exact public repository commit")
     parser.add_argument("--repository-label", help="Public repository label")
-    parser.add_argument("--task-label", help="Public task label")
-    parser.add_argument("--public-label", help="Public run label")
+    parser.add_argument("--task-label", required=True, help="Public task label")
+    parser.add_argument("--public-label", required=True, help="Public run label")
+    parser.add_argument("--public-task-hash", help="Stable SHA-256 of the shared public task prompt")
     args = parser.parse_args()
     run_dir = normalize(
         args.source,
         args.output,
         run_id=args.run_id,
         append=args.append,
-        replace=args.replace,
         repository=args.repository,
         repository_pin=args.repository_pin,
         repository_label=args.repository_label,
         task_label=args.task_label,
         public_label=args.public_label,
+        public_task_hash=args.public_task_hash,
     )
     print(run_dir)
 

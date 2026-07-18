@@ -1,5 +1,6 @@
 {
   "schema": "crux.replay.v1",
+  "provenanceComplete": true,
   "repositories": [
     {
       "id": "359723a238d1",
@@ -10,11 +11,10 @@
   ],
   "tasks": [
     {
-      "id": "f0fe01e427e7",
-      "name": "crux/qualification",
+      "id": "e8b5ba8b61c0",
+      "name": "Cancellation semantics qualification",
       "label": "Cancellation semantics qualification",
-      "hash": "5853c0a4b2e11320af8ed7bd895b5d9e70076a0cfa368dbd960e0019760316d6",
-      "version": ""
+      "hash": "78519806fce1016e5affedfb07644e039dca12ce8ff6484f91873f2f3074106e"
     }
   ],
   "runs": [
@@ -22,7 +22,8 @@
       "runId": "qualification-codex-native-success",
       "label": "Codex native",
       "repositoryId": "359723a238d1",
-      "taskId": "f0fe01e427e7"
+      "taskId": "e8b5ba8b61c0",
+      "provenanceComplete": true
     }
   ],
   "presentationOrder": [
