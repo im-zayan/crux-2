@@ -118,7 +118,7 @@ function App() {
         <div className="hero-copy">
           <p className="eyebrow"><span />The capability-policy gap</p>
           <h1>I just reached<br />for <em>Bash.</em></h1>
-          <p className="hero-deck">Two capable agents enter the same unfamiliar codebase. Only one receives the evidence it was already about to need.</p>
+          <p className="hero-deck">An illustrative scene: two capable agents enter the same unfamiliar codebase. One boundary quietly adds evidence for the next move.</p>
         </div>
         <aside className="thesis-card">
           <Sparkle size={24} weight="fill" aria-hidden="true" />
@@ -137,6 +137,27 @@ function App() {
         <p><strong>Illustrative hypothesis scene.</strong> This local replay is a teaching fixture, not a scored trial or a claim that native Codex failed.</p>
         <p><span>Tiny-fixture qualification</span> Native Codex: correct. Codex + Crux: correct. Crux injected 7 events and was slower with more context.</p>
       </aside>
+
+      <section className="local-signal" aria-labelledby="local-signal-title">
+        <div className="signal-heading">
+          <p className="eyebrow"><span />First live signal</p>
+          <h2 id="local-signal-title">The free local model changed its story.</h2>
+          <p>Same tiny cross-layer task. Same local <code>qwen3.6</code>. Both passed the coarse verifier; reading the answers exposed the useful difference.</p>
+        </div>
+        <div className="signal-comparison">
+          <article className="signal-card signal-native">
+            <span><WarningCircle size={18} weight="fill" /> Native · 64,471 prompt tokens</span>
+            <blockquote>“The XML invocation omits the quantity argument — so no stock is actually released at all.”</blockquote>
+            <p>Plausible. Specific. Probably the wrong cross-layer interpretation.</p>
+          </article>
+          <article className="signal-card signal-enriched">
+            <span><Sparkle size={18} weight="fill" /> Crux preflight · 65,287 prompt tokens</span>
+            <blockquote>“<code>line.nearest_slot -= portion</code> … deducting the portion from the reservation bucket.”</blockquote>
+            <p>A small evidence block connected the declarative rule to its implementation.</p>
+          </article>
+        </div>
+        <p className="signal-caveat">One toy run, not a benchmark. Observed time was 78s vs 59s, but install/cache effects make that comparison invalid.</p>
+      </section>
 
       <section className="replay" aria-label="Side-by-side agent replay">
         <div className="replay-head">
