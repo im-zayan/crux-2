@@ -106,7 +106,8 @@ def _local_chunkhound_root() -> Path | None:
     if os.environ.get("CRUX_CHUNKHOUND") != "1":
         return None
     root_value = os.environ.get("CRUX_CHUNKHOUND_ROOT")
-    if not root_value or not shutil.which("chunkhound"):
+    expected_revision = os.environ.get("CRUX_CHUNKHOUND_REVISION")
+    if not root_value or not expected_revision or not shutil.which("chunkhound"):
         return None
     root = Path(root_value)
     config_path = root / ".chunkhound.json"
@@ -119,6 +120,18 @@ def _local_chunkhound_root() -> Path | None:
     except (KeyError, OSError, TypeError, ValueError):
         return None
     if not hostname or hostname.lower() not in CHUNKHOUND_LOCAL_HOSTS:
+        return None
+    try:
+        revision = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True, timeout=2
+        ).strip()
+        changed = subprocess.check_output(
+            ["git", "-C", str(root), "status", "--porcelain"], text=True, timeout=2
+        ).splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    allowed_generated_files = {"?? .chunkhound.json", "?? .chunkhound/"}
+    if revision != expected_revision or any(line not in allowed_generated_files for line in changed):
         return None
     return root
 

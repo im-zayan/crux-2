@@ -31,6 +31,8 @@ def local_endpoint(value: str) -> str:
 
 
 def install_pinned_tool(source: Path, timeout: int) -> None:
+    if subprocess.run(["git", "-C", str(source), "status", "--porcelain"], capture_output=True, text=True).stdout:
+        raise RuntimeError(f"refusing dirty ChunkHound source {source}")
     commit = subprocess.check_output(
         ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
     ).strip()
@@ -41,6 +43,16 @@ def install_pinned_tool(source: Path, timeout: int) -> None:
         check=True,
         timeout=timeout,
     )
+
+
+def verify_checkout(repo: Path, expected_revision: str) -> None:
+    revision = subprocess.check_output(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"], text=True
+    ).strip()
+    if revision != expected_revision:
+        raise RuntimeError(f"expected repository {expected_revision}, got {revision}")
+    if subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True).stdout:
+        raise RuntimeError(f"refusing dirty repository {repo}")
 
 
 def write_config(repo: Path, endpoint: str, model: str) -> Path:
@@ -68,6 +80,7 @@ def write_config(repo: Path, endpoint: str, model: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("repo", type=Path, help="Disposable local checkout to index")
+    parser.add_argument("--expected-revision", required=True, help="Exact Git revision to index")
     parser.add_argument("--source", type=Path, help="Pinned local ChunkHound fork")
     parser.add_argument("--install", action="store_true", help="Install the pinned fork before indexing")
     parser.add_argument("--endpoint", type=local_endpoint, default="http://127.0.0.1:11434/v1")
@@ -79,6 +92,7 @@ def main() -> None:
     repo = args.repo.resolve()
     if not (repo / ".git").exists():
         parser.error(f"{repo} is not a Git checkout")
+    verify_checkout(repo, args.expected_revision)
     started = time.monotonic()
     if args.install:
         if args.source is None:
@@ -99,7 +113,10 @@ def main() -> None:
         raise
     elapsed = time.monotonic() - started
     print(f"prepared local ChunkHound index in {elapsed:.1f}s")
-    print(f"CRUX_CHUNKHOUND=1 CRUX_CHUNKHOUND_ROOT={repo}")
+    print(
+        f"CRUX_CHUNKHOUND=1 CRUX_CHUNKHOUND_ROOT={repo} "
+        f"CRUX_CHUNKHOUND_REVISION={args.expected_revision}"
+    )
 
 
 if __name__ == "__main__":
