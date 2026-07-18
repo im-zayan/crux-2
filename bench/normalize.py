@@ -342,13 +342,28 @@ def _trajectory_task_hash(trajectory: dict[str, Any]) -> str | None:
     return hashlib.sha256("\n\n".join(prompts).encode("utf-8")).hexdigest()
 
 
-def _safe_public_hash(value: Any) -> str | None:
-    if not isinstance(value, str) or not value:
+def _validated_public_task_hash(value: Any) -> str | None:
+    """Accept only an explicit SHA-256, never silently reinterpret caller text."""
+    if value is None:
         return None
-    stripped = value.strip().lower()
-    if re.fullmatch(r"[0-9a-f]{32,128}", stripped):
-        return stripped
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", value.strip()):
+        raise ValueError("public task hash must be exactly 64 hexadecimal characters")
+    return value.strip().lower()
+
+
+def _explicit_provenance_is_valid(
+    *, repository: str | None, repository_pin: str | None, task_label: str | None, public_label: str | None
+) -> bool:
+    return bool(
+        isinstance(repository, str)
+        and re.fullmatch(r"https://[^\s]+", repository.strip())
+        and isinstance(repository_pin, str)
+        and re.fullmatch(r"[0-9a-fA-F]{40}", repository_pin.strip())
+        and isinstance(task_label, str)
+        and task_label.strip()
+        and isinstance(public_label, str)
+        and public_label.strip()
+    )
 
 
 def _atif_events(
@@ -578,16 +593,20 @@ def normalize(
     )
     writer = EventWriter(selected_run_id, origin, [])
     trajectory = _read_json(source / "agent" / "trajectory.json")
-    derived_task_hash = _safe_public_hash(public_task_hash) or _trajectory_task_hash(trajectory)
+    derived_task_hash = _validated_public_task_hash(public_task_hash) or _trajectory_task_hash(trajectory)
     task_hash = derived_task_hash
     task_hash = task_hash or hashlib.sha256(b"unspecified-public-task").hexdigest()
-    source_task_checksum = _safe_public_hash(result.get("task_checksum")) if is_harbor else None
     repository_url = repository or ""
     pin = repository_pin or ""
     repo_label = repository_label or repository_url or "Unspecified repository"
     chosen_task_label = task_label or "Public task"
     chosen_public_label = public_label or f"{metadata['agent']} ({metadata['condition']})"
-    provenance_complete = bool(derived_task_hash) and all((repository, repository_pin, task_label, public_label))
+    provenance_complete = bool(derived_task_hash) and _explicit_provenance_is_valid(
+        repository=repository,
+        repository_pin=repository_pin,
+        task_label=task_label,
+        public_label=public_label,
+    )
     agent_config = config.get("agent") if isinstance(config.get("agent"), dict) else {}
     agent_kwargs = agent_config.get("kwargs") if isinstance(agent_config.get("kwargs"), dict) else {}
     writer.emit(
@@ -596,7 +615,6 @@ def normalize(
             **metadata,
             "task": _bounded_text(chosen_task_label, 240),
             "taskHash": _bounded_text(task_hash, 128),
-            "sourceTaskChecksum": _bounded_text(source_task_checksum, 128),
             "repository": _bounded_text(repository_url, 300),
             "repositoryPin": _bounded_text(pin, 128),
             "provenanceComplete": provenance_complete,

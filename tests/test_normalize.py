@@ -305,6 +305,39 @@ class NormalizeTests(unittest.TestCase):
                 self.assertNotIn(private, rendered)
             self.assertFalse(json.loads((output / "experiment.json").read_text())["provenanceComplete"])
 
+    def test_public_task_hash_must_be_an_explicit_sha256(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(root / "raw")
+            with self.assertRaisesRegex(ValueError, "64 hexadecimal"):
+                normalize(source, root / "bundle", public_task_hash="please hash this for me")
+
+    def test_provenance_rejects_non_commit_pin_and_non_public_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(root / "raw")
+            run_dir = normalize(
+                source,
+                root / "bundle",
+                repository="synthetic://qualification",
+                repository_pin="qualification-v1",
+                task_label="Qualification",
+                public_label="Codex native",
+                public_task_hash="b" * 64,
+            )
+            started = self.read_events(run_dir)[0]["payload"]
+            self.assertFalse(started["provenanceComplete"])
+
+    def test_harbor_checksum_is_not_exported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            checksum = "1" * 64
+            source = self.make_harbor_trial(root / "trial", task_checksum=checksum, prompt="Public task")
+            output = root / "bundle"
+            normalize(source, output, run_id="native")
+            rendered = (output / "runs" / "native" / "events.jsonl").read_text()
+            self.assertNotIn("sourceTaskChecksum", rendered)
+
     def test_pair_identity_uses_public_prompt_not_raw_harbor_checksum(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
