@@ -1,4 +1,4 @@
-"""Thin Harbor adapters that add Crux to the native Codex and Claude agents."""
+"""Thin Harbor adapters that add Crux to native coding agents."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 from harbor.agents.installed.base import CliFlag
 from harbor.agents.installed.claude_code import ClaudeCode
 from harbor.agents.installed.codex import Codex
+from harbor.agents.installed.qwen_code import QwenCode
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,3 +123,37 @@ class CruxClaude(_CruxMixin, ClaudeCode):
             _hooks(),
         )
         await super().run(instruction, environment, context)
+
+
+class CruxQwen(_CruxMixin, QwenCode):
+    """Qwen Code with a disclosed Crux preflight context block.
+
+    Qwen Code does not expose the same PreToolUse hook seam as Codex, so this
+    condition enriches the initial task once instead of pretending the harnesses
+    are identical.
+    """
+
+    @staticmethod
+    def name() -> str:
+        return "qwen-code-crux"
+
+    async def run(self, instruction, environment, context) -> None:
+        query = shlex.quote(instruction)
+        command = (
+            f"PYTHONPATH={REMOTE_ROOT} python3 -c "
+            + shlex.quote(
+                "import sys; from pathlib import Path; "
+                "from crux.enrich import format_evidence, search; "
+                "print(format_evidence(search(Path(sys.argv[1]), sys.argv[2]), sys.argv[2]))"
+            )
+            + f" {shlex.quote(REMOTE_INDEX)} {query}"
+        )
+        result = await self.exec_as_agent(environment, command=command, timeout_sec=15)
+        evidence = (result.stdout or "").strip()
+        enriched = instruction
+        if evidence:
+            enriched += (
+                "\n\n[Harness disclosure: Crux supplied this preflight evidence block; "
+                "verify every lead in the checkout.]\n" + evidence
+            )
+        await super().run(enriched, environment, context)
