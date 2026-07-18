@@ -500,9 +500,34 @@ def _hook_events(
     excerpts_dir: Path,
     *,
     boundaries: list[ToolBoundary],
-) -> None:
+) -> list[str]:
+    anomalies: list[str] = []
     for line_number, record in enumerate(_read_json_lines(hook_path), start=1):
         boundary = _match_boundary(record, boundaries)
+        retrieval_mode = _bounded_text(record.get("retrieval_mode"), 40)
+        retrieval_status = _bounded_text(record.get("retrieval_status"), 80)
+        retrieval_sources = [
+            _bounded_text(item, 80)
+            for item in record.get("retrieval_sources", [])
+            if isinstance(item, str)
+        ][:7]
+        if retrieval_status in {"semantic_timeout", "semantic_error", "retrieval_config_error"}:
+            anomalies.append(retrieval_status)
+        if retrieval_status and retrieval_status != "not_queried":
+            writer.emit(
+                "crux.retrieval",
+                {
+                    "callId": boundary.call_id if boundary else None,
+                    "mode": retrieval_mode,
+                    "status": retrieval_status,
+                    "sources": retrieval_sources,
+                    "evidenceInjected": record.get("evidence_injected") is True,
+                    "toolReplaced": False,
+                },
+                at=boundary.at if boundary else record.get("timestamp"),
+                source="crux-hook",
+                raw_ref=f"hooks.jsonl:{line_number}",
+            )
         evidence = record.get("evidence") if isinstance(record.get("evidence"), list) else []
         leads: list[dict[str, Any]] = []
         for item in evidence[:7]:
@@ -512,7 +537,12 @@ def _hook_events(
             digest = hashlib.sha256(snippet.encode("utf-8")).hexdigest()
             if snippet:
                 (excerpts_dir / f"{digest}.txt").write_text(snippet + "\n", encoding="utf-8")
-            lead = {"path": _bounded_text(item.get("path"), 240), "line": item.get("line"), "excerpt": digest}
+            lead = {
+                "path": _bounded_text(item.get("path"), 240),
+                "line": item.get("line"),
+                "excerpt": digest,
+                "retrievalSource": _bounded_text(item.get("source"), 80),
+            }
             leads.append(lead)
         context = _bounded_text(record.get("context"), MAX_EXCERPT)
         # A hook call is not an intervention unless it actually supplied a lead.
@@ -530,6 +560,10 @@ def _hook_events(
                 "intent": _bounded_text(record.get("intent_proxy"), 280),
                 "evidence": leads,
                 "insertedChars": len(context),
+                "retrievalMode": retrieval_mode,
+                "retrievalStatus": retrieval_status,
+                "evidenceInjected": record.get("evidence_injected") is True,
+                "toolReplaced": False,
             },
             at=boundary.at if boundary else record.get("timestamp"),
             source="crux-hook",
@@ -543,6 +577,7 @@ def _hook_events(
                 source="crux-hook",
                 raw_ref=f"hooks.jsonl:{line_number}",
             )
+    return anomalies
 
 
 def _find_hook_log(source: Path) -> Path | None:
@@ -551,6 +586,17 @@ def _find_hook_log(source: Path) -> Path | None:
         source / "artifacts" / "logs" / "artifacts" / "crux" / "hook-events.jsonl",
     ]
     return next((candidate for candidate in candidates if candidate.is_file()), None)
+
+
+def _hook_retrieval_mode(hook_path: Path | None) -> str:
+    if hook_path is None:
+        return "native"
+    modes = {
+        str(record.get("retrieval_mode"))
+        for record in _read_json_lines(hook_path)
+        if record.get("retrieval_mode") in {"fts", "semantic"}
+    }
+    return next(iter(modes)) if len(modes) == 1 else ("mixed" if modes else "unknown")
 
 
 def normalize(
@@ -609,6 +655,8 @@ def normalize(
     )
     agent_config = config.get("agent") if isinstance(config.get("agent"), dict) else {}
     agent_kwargs = agent_config.get("kwargs") if isinstance(agent_config.get("kwargs"), dict) else {}
+    hook_path = _find_hook_log(source)
+    retrieval_mode = _hook_retrieval_mode(hook_path)
     writer.emit(
         "run.started",
         {
@@ -620,12 +668,12 @@ def normalize(
             "provenanceComplete": provenance_complete,
             "clockOrigin": origin.isoformat() if origin else None,
             "reasoningEffort": _bounded_text(agent_kwargs.get("reasoning_effort"), 40),
+            "retrievalMode": retrieval_mode,
         },
         at=origin.isoformat() if origin else None,
         source="harbor" if is_harbor else "raw-run",
         raw_ref="result.json" if is_harbor else "manifest.json",
     )
-    hook_path = _find_hook_log(source)
     if metadata["condition"] == "on" or hook_path:
         writer.emit(
             "capability.available",
@@ -643,8 +691,9 @@ def normalize(
         if raw_stream.is_file():
             _raw_stream_events(writer, raw_stream, final_holder=final_holder, boundaries=boundaries)
 
-    if hook_path:
-        _hook_events(writer, hook_path, excerpts_dir, boundaries=boundaries)
+    retrieval_anomalies = (
+        _hook_events(writer, hook_path, excerpts_dir, boundaries=boundaries) if hook_path else []
+    )
 
     status = _status(result)
     duration_ms = _duration_ms(result)
@@ -667,12 +716,15 @@ def normalize(
         )
 
     error = result.get("exception_info") if isinstance(result.get("exception_info"), dict) else {}
+    run_anomaly = _bounded_text(error.get("exception_type"), 120) if error else ""
+    if retrieval_anomalies:
+        run_anomaly = ",".join(sorted(set(retrieval_anomalies)))
     writer.emit(
         "run.finished",
         {
             "status": status,
             "durationMs": duration_ms,
-            "anomaly": _bounded_text(error.get("exception_type"), 120) if error else "",
+            "anomaly": run_anomaly,
         },
         at=(result.get("agent_execution") or {}).get("finished_at") if isinstance(result.get("agent_execution"), dict) else result.get("finished_at"),
         source="harbor" if is_harbor else "raw-run",
@@ -694,6 +746,8 @@ def normalize(
         "sourceKind": "harbor" if is_harbor else "raw-run",
         "agent": metadata,
         "status": status,
+        "retrievalMode": retrieval_mode,
+        "retrievalAnomalies": sorted(set(retrieval_anomalies)),
         "rawArtifacts": ["agent/trajectory.json", "hooks.jsonl"] if is_harbor else ["stdout.jsonl", "hooks.jsonl"],
     }
     (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

@@ -1,5 +1,18 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "command": "sh -c 'repo=${CODEX_PROJECT_DIR:-$PWD}; env PYTHONPATH=\"$repo\" CRUX_INDEX=\"$repo/.crux/index.sqlite3\" CRUX_HOOK_TRACE=\"$repo/.crux/live-hook-events.jsonl\" CRUX_RETRIEVAL_MODE=fts python3 -m crux.hook'",
+            "statusMessage": "Resolving search intent",
+            "timeout": 12,
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PostCompact": [
       {
         "hooks": [

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
+import os
 import shlex
 import tempfile
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 from harbor.agents.installed.base import CliFlag
 from harbor.agents.installed.claude_code import ClaudeCode
@@ -18,10 +21,55 @@ REMOTE_ROOT = "/opt/crux-runtime"
 REMOTE_PACKAGE = f"{REMOTE_ROOT}/crux"
 REMOTE_INDEX = f"{REMOTE_ROOT}/index.sqlite3"
 HOOK_TRACE = "/logs/artifacts/crux/hook-events.jsonl"
-HOOK_COMMAND = (
-    f"env PYTHONPATH={REMOTE_ROOT} CRUX_INDEX={REMOTE_INDEX} "
-    f"CRUX_HOOK_TRACE={HOOK_TRACE} python3 -m crux.hook"
-)
+
+
+def _semantic_settings() -> tuple[str, str, float] | None:
+    if os.environ.get("CRUX_RETRIEVAL_MODE", "fts") != "semantic":
+        return None
+    bridge_url = os.environ.get("CRUX_CHUNKHOUND_BRIDGE_URL")
+    revision = os.environ.get("CRUX_CHUNKHOUND_REVISION")
+    timeout_value = os.environ.get("CRUX_CHUNKHOUND_TIMEOUT_SECONDS")
+    if not bridge_url or not revision or not timeout_value:
+        raise RuntimeError("semantic mode requires bridge URL, revision, and measured timeout")
+    parsed = urlparse(bridge_url)
+    if parsed.scheme != "http" or parsed.hostname != "host.docker.internal":
+        raise RuntimeError("Harbor semantic bridge must use http://host.docker.internal")
+    try:
+        timeout = float(timeout_value)
+    except ValueError as error:
+        raise RuntimeError("invalid semantic bridge timeout") from error
+    if not 0.1 <= timeout <= 60.0:
+        raise RuntimeError("semantic bridge timeout must be between 0.1 and 60 seconds")
+    health_url = urlunparse(parsed._replace(path="/health", params="", query="", fragment=""))
+    return health_url, revision, timeout
+
+
+def _hook_command() -> str:
+    values = {
+        "PYTHONPATH": REMOTE_ROOT,
+        "CRUX_INDEX": REMOTE_INDEX,
+        "CRUX_HOOK_TRACE": HOOK_TRACE,
+        "CRUX_RETRIEVAL_MODE": os.environ.get("CRUX_RETRIEVAL_MODE", "fts"),
+    }
+    bridge_url = os.environ.get("CRUX_CHUNKHOUND_BRIDGE_URL")
+    revision = os.environ.get("CRUX_CHUNKHOUND_REVISION")
+    if bridge_url and revision:
+        values["CRUX_CHUNKHOUND_BRIDGE_URL"] = bridge_url
+        values["CRUX_CHUNKHOUND_REVISION"] = revision
+    timeout = os.environ.get("CRUX_CHUNKHOUND_TIMEOUT_SECONDS")
+    if timeout:
+        values["CRUX_CHUNKHOUND_TIMEOUT_SECONDS"] = timeout
+    assignments = " ".join(f"{key}={shlex.quote(value)}" for key, value in values.items())
+    return f"env {assignments} python3 -m crux.hook"
+
+
+def _hook_timeout() -> int:
+    if os.environ.get("CRUX_RETRIEVAL_MODE") != "semantic":
+        return 4
+    try:
+        return max(4, math.ceil(float(os.environ["CRUX_CHUNKHOUND_TIMEOUT_SECONDS"]) + 2))
+    except (KeyError, ValueError):
+        return 4
 
 
 def _hooks() -> dict:
@@ -34,8 +82,8 @@ def _hooks() -> dict:
                     "hooks": [
                         {
                             "type": "command",
-                            "command": HOOK_COMMAND,
-                            "timeout": 10,
+                            "command": _hook_command(),
+                            "timeout": _hook_timeout(),
                         }
                     ],
                 }
@@ -71,6 +119,24 @@ class _CruxMixin:
             ),
             timeout_sec=180,
         )
+        settings = _semantic_settings()
+        if settings:
+            health_url, revision, timeout = settings
+            check = (
+                "import json,sys,urllib.request; "
+                "data=json.loads(urllib.request.urlopen(sys.argv[1], timeout=5).read()); "
+                "assert data.get('ready') is True; "
+                "assert data.get('revision') == sys.argv[2]; "
+                "assert float(sys.argv[3]) >= float(data['warm_query_seconds'])"
+            )
+            await self.exec_as_root(
+                environment,
+                command=(
+                    f"python3 -c {shlex.quote(check)} {shlex.quote(health_url)} "
+                    f"{shlex.quote(revision)} {shlex.quote(str(timeout))}"
+                ),
+                timeout_sec=10,
+            )
 
     async def _write_json(self, environment, path: str, value: dict) -> None:
         encoded = shlex.quote(json.dumps(value, indent=2))

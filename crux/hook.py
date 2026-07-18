@@ -9,16 +9,15 @@ import sys
 import time
 from pathlib import Path
 
-from crux.enrich import format_evidence, search
-
-
-def tool_text(tool_input: dict) -> str:
-    values: list[str] = []
-    for key in ("pattern", "query", "command", "cmd", "file_path", "path", "glob"):
-        value = tool_input.get(key)
-        if isinstance(value, str):
-            values.append(value)
-    return " ".join(values)
+from crux.enrich import (
+    RetrievalOutcome,
+    classify_pattern,
+    format_evidence,
+    grep_intent,
+    grep_scope,
+    retrieval_mode,
+    retrieve,
+)
 
 
 def append_trace(record: dict) -> None:
@@ -40,23 +39,45 @@ def main() -> None:
 
     tool_name = str(payload.get("tool_name", ""))
     tool_input = payload.get("tool_input") or {}
-    text = tool_text(tool_input)
+    event = str(payload.get("hook_event_name", "PreToolUse"))
+    text = grep_intent(tool_name, tool_input)
+    classification = classify_pattern(text) if text else ""
+    path_scope = grep_scope(tool_name, tool_input) if text else None
     database_value = os.environ.get("CRUX_INDEX")
     context = ""
     items = []
+    outcome = RetrievalOutcome([], retrieval_mode(), "not_queried")
     if database_value and text:
-        items = search(Path(database_value), text)
+        outcome = retrieve(
+            Path(database_value),
+            text,
+            classification=classification,
+            path_scope=path_scope,
+        )
+        items = outcome.evidence
         context = format_evidence(items, text)
+        sentinel = os.environ.get("CRUX_CONTEXT_SENTINEL")
+        if context and sentinel:
+            context = f"{context}\nHook sentinel: {sentinel}"
+    evidence_injected = bool(context)
 
     append_trace(
         {
             "timestamp": time.time(),
-            "event": payload.get("hook_event_name", "PreToolUse"),
+            "event": event,
             "session_id": payload.get("session_id"),
+            "tool_use_id": payload.get("tool_use_id"),
             "tool_name": tool_name,
             "tool_input": tool_input,
-            "intent_proxy": text,
+            "intent_proxy": text or "",
+            "intent_classification": classification,
+            "path_scope": path_scope,
             "evidence": [item.__dict__ for item in items],
+            "retrieval_sources": sorted({item.source for item in items}),
+            "retrieval_mode": outcome.mode,
+            "retrieval_status": outcome.status,
+            "evidence_injected": evidence_injected,
+            "tool_replaced": False,
             "context": context,
         }
     )
@@ -64,18 +85,12 @@ def main() -> None:
     if not context:
         print("{}")
         return
-    print(
-        json.dumps(
-            {
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "additionalContext": context,
-                }
-            }
-        )
-    )
+    hook_output = {
+        "hookEventName": "PreToolUse",
+        "additionalContext": context,
+    }
+    print(json.dumps({"hookSpecificOutput": hook_output}))
 
 
 if __name__ == "__main__":
     main()
-
