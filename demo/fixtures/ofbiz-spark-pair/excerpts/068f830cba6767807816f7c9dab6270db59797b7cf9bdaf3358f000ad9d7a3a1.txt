@@ -1,0 +1,1 @@
+xmlns="http://ofbiz.apache.org/Simple-Method" xsi:schemaLocation="http://ofbiz.apache.org/Simple-Method http://ofbiz.apache.org/dtds/simple-methods.xsd"> <simple-method method-name="reserveProductInventory" short-description="Reserve Inventory for a Product"> <!--

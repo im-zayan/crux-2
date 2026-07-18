@@ -1,0 +1,1 @@
+<service name="checkCancelItemIssuanceAndOrderShipmentFromShipment" engine="groovy" location="component://product/src/main/groovy/org/apache/ofbiz/product/shipment/ShipmentServices.groovy" invoke="checkCancelItemIssuanceAndOrderShipmentFromShipment" auth="true"> <description>Check Shipment Items and cancel Item Issuance and Order Shipment</description>

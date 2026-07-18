@@ -1,0 +1,1 @@
+<set field="placeholderValues.productStoreId" from="productStoreId"/> <set field="importFileCtx.filename" value="${sys:getProperty('ofbiz.home')}/applications/commonext/data/OfbizSetupProductStoreData.xml"/> <set field="importFileCtx.placeholderValues" from="placeholderValues"/>

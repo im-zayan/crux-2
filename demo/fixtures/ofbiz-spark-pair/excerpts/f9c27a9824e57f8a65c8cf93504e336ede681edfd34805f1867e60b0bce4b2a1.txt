@@ -1,0 +1,1 @@
+<service name="authOrderPaymentPreference" engine="java" location="org.apache.ofbiz.accounting.payment.PaymentGatewayServices" invoke="authOrderPaymentPreference" auth="true">

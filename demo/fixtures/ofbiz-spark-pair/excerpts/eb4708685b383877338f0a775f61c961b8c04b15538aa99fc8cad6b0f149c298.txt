@@ -1,0 +1,1 @@
+<entity-one entity-name="Product" value-field="product"> <field-map field-name="productId" from-field="inventoryItem.productId"/> </entity-one>

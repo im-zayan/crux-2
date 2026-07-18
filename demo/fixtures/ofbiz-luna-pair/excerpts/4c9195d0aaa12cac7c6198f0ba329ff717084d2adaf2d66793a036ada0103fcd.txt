@@ -1,0 +1,1 @@
+[comment] It's important to sort glossary entries in alphabetic order to avoid duplication or search failing.

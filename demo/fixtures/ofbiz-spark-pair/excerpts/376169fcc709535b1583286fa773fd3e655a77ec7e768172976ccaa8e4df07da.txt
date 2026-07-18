@@ -1,0 +1,1 @@
+├── ofbiz-component.xml  - The OFBiz main component configuration file ├── servicedef           - Defined services. ├── src/

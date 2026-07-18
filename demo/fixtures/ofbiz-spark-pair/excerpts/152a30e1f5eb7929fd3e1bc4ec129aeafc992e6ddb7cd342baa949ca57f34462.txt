@@ -1,0 +1,1 @@
+<set field="paymentGatewayResponseId" from-field="parameters.paymentGatewayResponseId"/> <set field="orderPaymentPreferenceId" from-field="parameters.orderPaymentPreferenceId"/>

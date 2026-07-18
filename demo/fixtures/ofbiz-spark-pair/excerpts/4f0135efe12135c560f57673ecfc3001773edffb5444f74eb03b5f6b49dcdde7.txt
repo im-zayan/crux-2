@@ -1,0 +1,1 @@
+Application:: . **for end users** , an application is a top level menu entry, it's for managing a business object: order, accounting GL, accounting AP, facility, project, .... +

@@ -1,0 +1,1 @@
+echo "" echo "Downloads and verifies gradle-wrapper.jar for Apache OFBiz." echo "The jar is not committed to the repository; run this script"

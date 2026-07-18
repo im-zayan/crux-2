@@ -1,0 +1,1 @@
+<action service="resetGrandTotal" mode="sync"/> <action service="sendOrderChangeNotification" mode="async" persist="true"/> </eca>

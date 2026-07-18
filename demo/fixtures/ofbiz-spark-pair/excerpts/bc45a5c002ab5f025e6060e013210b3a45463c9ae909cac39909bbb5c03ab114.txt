@@ -1,0 +1,1 @@
+// Synchronized map storing web applications. // The LinkedHashMap is used to maintain insertion order (which client code depends on). // There is no concurrent implementation of LinkedHashMap, so we are using manual synchronization instead.

@@ -1,0 +1,1 @@
+<service name="cancelOrderItem" engine="java" auth="true" transaction-timeout="3000" location="org.apache.ofbiz.order.order.OrderServices" invoke="cancelOrderItem"> <description>Cancel an Order Item Quantity</description>

@@ -1,0 +1,1 @@
+echo "Getting admin port and key..." START_PROPERTIES_CONTENT=$(cat /ofbiz/framework/start/src/main/resources/org/apache/ofbiz/base/start/start.properties)

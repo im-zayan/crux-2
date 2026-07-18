@@ -1,0 +1,1 @@
+## It's well explained by Christopher Schultz (Tomcat PMC member) at ## https://stackoverflow.com/questions/57777941/disadvantages-of-setting-tomcats-recycle-facades-true#answer-57779515 org.apache.catalina.connector.RECYCLE_FACADES=true

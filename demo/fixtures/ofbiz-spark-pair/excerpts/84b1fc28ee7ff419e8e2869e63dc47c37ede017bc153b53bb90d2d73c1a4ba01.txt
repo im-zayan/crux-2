@@ -1,0 +1,1 @@
+Welcome to _Apache OFBiz_! A powerful top level Apache software project. OFBiz is an Enterprise Resource Planning (ERP) System written in Java and

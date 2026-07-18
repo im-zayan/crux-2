@@ -1,0 +1,1 @@
+<!-- define resource loaders; most common is to use the component resource loader --> <resource-loader name="main" type="component"/>

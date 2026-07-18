@@ -1,0 +1,1 @@
+<service-resource type="model" loader="main" location="servicedef/services_routing.xml"/> <service-resource type="model" loader="main" location="servicedef/services_production_run.xml"/> <service-resource type="model" loader="main" location="servicedef/services_bom.xml"/>

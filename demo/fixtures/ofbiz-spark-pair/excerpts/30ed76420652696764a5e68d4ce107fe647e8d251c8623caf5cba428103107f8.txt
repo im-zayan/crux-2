@@ -1,0 +1,1 @@
+if (orderItem.isPromo == 'Y' && orderItem.statusId != 'ITEM_CANCELLED') { run service: 'cancelOrderItemNoActions', with: [*: parameters, orderItemSeqId: orderItem.orderItemSeqId]

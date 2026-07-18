@@ -1,0 +1,1 @@
+<sc:request-map uri="Accounting/Invoice/Application/Edit"><sc:security https="true" auth="true"/><sc:response name="success" type="view" value="Accounting/Invoice/Application/Edit"/></sc:request-map> <sc:request-map uri="Accounting/Invoice/Applications"><sc:security https="true" auth="true"/><sc:response name="success" type="view" value="Accounting/Invoice/A

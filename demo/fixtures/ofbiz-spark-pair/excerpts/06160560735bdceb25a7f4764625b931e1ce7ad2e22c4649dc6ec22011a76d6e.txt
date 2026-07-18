@@ -1,0 +1,1 @@
+<!-- cancel order items --> <eca service="cancelOrderItem" event="global-commit-post-run"> <action service="recreateOrderAdjustments" mode="sync"/>

@@ -1,0 +1,9 @@
+{
+  "conclusion": "weaker",
+  "correctness": 2,
+  "crossLayerCompleteness": 2,
+  "citationSupport": 2,
+  "toolCalls": 9,
+  "wallTimeMs": 100792,
+  "notes": "Independent Terra review: no material quality improvement; several citations miss the claimed calls."
+}

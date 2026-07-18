@@ -1,0 +1,1 @@
+<service-resource type="model" loader="main" location="servicedef/services_cdyne.xml"/> <service-resource type="model" loader="main" location="servicedef/services_email.xml"/> <service-resource type="model" loader="main" location="servicedef/services_enum.xml"/>

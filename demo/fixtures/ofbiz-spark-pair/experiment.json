@@ -1,0 +1,40 @@
+{
+  "schema": "crux.replay.v1",
+  "provenanceComplete": true,
+  "repositories": [
+    {
+      "id": "592e14f8609b",
+      "url": "https://github.com/apache/ofbiz-framework",
+      "pin": "2bc6eefafc91857d2de72c968e1b197790f5451d",
+      "label": "Apache OFBiz"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "4745641c716c",
+      "name": "Trace cancellation effects across layers",
+      "label": "Trace cancellation effects across layers",
+      "hash": "e451625724ce9f6be80525577d32dfcc36a4bacfdef0ef3eda2f90f6ba7e31ac"
+    }
+  ],
+  "runs": [
+    {
+      "runId": "ofbiz-spark-native",
+      "label": "Spark low native",
+      "repositoryId": "592e14f8609b",
+      "taskId": "4745641c716c",
+      "provenanceComplete": true
+    },
+    {
+      "runId": "ofbiz-spark-crux-fts",
+      "label": "Spark low + Crux FTS",
+      "repositoryId": "592e14f8609b",
+      "taskId": "4745641c716c",
+      "provenanceComplete": true
+    }
+  ],
+  "presentationOrder": [
+    "ofbiz-spark-native",
+    "ofbiz-spark-crux-fts"
+  ]
+}

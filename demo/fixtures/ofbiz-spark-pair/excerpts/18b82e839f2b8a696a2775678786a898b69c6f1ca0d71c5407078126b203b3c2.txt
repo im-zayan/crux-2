@@ -1,0 +1,1 @@
+Map<String, Object> releaseFields = UtilMisc.<String, Object>toMap("orderId", orderId, "userLogin", userLogin); Map<String, Object> releaseResult = dispatcher.runSync("releaseOrderPayments", releaseFields); if (ServiceUtil.isError(releaseResult)) {

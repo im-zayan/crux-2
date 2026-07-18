@@ -1,0 +1,1 @@
+<eca service="storeOrder" event="return"> <condition field-name="orderTypeId" operator="equals" value="SALES_ORDER"/> <action service="checkCreateDropShipPurchaseOrders" mode="sync" run-as-user="system"/>

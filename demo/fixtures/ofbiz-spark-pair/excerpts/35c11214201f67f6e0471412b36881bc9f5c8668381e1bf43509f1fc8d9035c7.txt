@@ -1,0 +1,1 @@
+<service name="cancelOrderItemInvResQty" engine="simple" location="component://product/minilang/product/inventory/InventoryReserveServices.xml" invoke="cancelOrderItemInvResQty" auth="true"> <description>Cancel a specific quantity for an order item</description>

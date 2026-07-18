@@ -1,0 +1,1 @@
+<service name="cancelAllBackOrders" engine="groovy" location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderServicesScript.groovy" invoke="cancelAllBackOrders" auth="true"> <description>Cancels those back orders from suppliers whose cancel back order date (cancelBackOrderDate) has passed the current date</description>

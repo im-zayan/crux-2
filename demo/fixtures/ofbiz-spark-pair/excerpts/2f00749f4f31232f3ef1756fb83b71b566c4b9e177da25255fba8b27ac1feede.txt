@@ -1,0 +1,1 @@
+EntityCondition.makeCondition('orderTypeId', 'PURCHASE_ORDER'), EntityCondition.makeCondition('statusId', EntityOperator.NOT_IN, ['ORDER_CANCELLED', 'ORDER_COMPLETED'])]) List<String> currentOrderIds = from('OrderHeader')

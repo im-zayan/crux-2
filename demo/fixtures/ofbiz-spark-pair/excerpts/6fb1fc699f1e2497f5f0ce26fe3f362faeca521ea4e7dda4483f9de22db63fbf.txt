@@ -1,0 +1,1 @@
+<service name="cancelReturnItems" engine="groovy" location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderReturnServicesScript.groovy" invoke="cancelReturnItems"> <description>Cancel ReturnItems and set their status to "RETURN_CANCELLED"</description>

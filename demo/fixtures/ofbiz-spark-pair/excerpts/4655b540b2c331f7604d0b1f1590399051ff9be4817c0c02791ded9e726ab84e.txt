@@ -1,0 +1,1 @@
+├── docs/            - component documentation source └── main/groovy/     - A collection of scripts written in Groovy for integration tests (needs DB access or simply creation of delegator or dispatcher that ultimately needs use of dispatcherFactory) └── main/java/       - java source code

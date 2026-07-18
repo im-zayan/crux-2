@@ -1,0 +1,1 @@
+<service name="getInventoryItemOwner" default-entity-name="InventoryItem" engine="simple" location="component://accounting/minilang/ledger/GeneralLedgerServices.xml" invoke="getInventoryItemOwner" auth="true"> <description>get an ownerPartyId from inventoryItemId </description>

@@ -1,0 +1,1 @@
+</if-compare> <!-- make sure we have answers to check --> <if-empty field="parameters.answers">

@@ -1,0 +1,1 @@
+The HR Application data design, like most of the OFBiz back office administration applications, was inspired by the data models in The https://cwiki.apache.org/confluence/display/OFBIZ/OFBiz+Related+Books#OFBizRelatedBooks-DataModel[Data Model Resource Books]

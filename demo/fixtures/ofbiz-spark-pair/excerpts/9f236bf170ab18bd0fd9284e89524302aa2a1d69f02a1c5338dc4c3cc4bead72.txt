@@ -1,0 +1,1 @@
+<service name="issueImmediatelyFulfilledOrder" engine="groovy" location="component://product/src/main/groovy/org/apache/ofbiz/product/product/inventory/InventoryIssueServices.groovy" invoke="issueImmediatelyFulfilledOrder" auth="false"> <description>

@@ -1,0 +1,1 @@
+A description of the service engine can be found at the https://cwiki.apache.org/confluence/display/OFBIZ/Service+Engine+Guide[OFBiz wiki Service Engine Guide]

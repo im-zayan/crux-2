@@ -1,0 +1,1 @@
+<set field="partyId" from-field="userLogin.partyId"/> <set field="statusId" from-field="statusId"/> <set field="roleTypeId" from-field="roleTypeId"/>

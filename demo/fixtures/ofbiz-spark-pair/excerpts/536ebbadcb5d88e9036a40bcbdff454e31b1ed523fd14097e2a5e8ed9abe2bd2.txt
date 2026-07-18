@@ -1,0 +1,1 @@
+</service> <service name="cancelOrderItemNoActions" engine="java" auth="true" location="org.apache.ofbiz.order.order.OrderServices" invoke="cancelOrderItem">

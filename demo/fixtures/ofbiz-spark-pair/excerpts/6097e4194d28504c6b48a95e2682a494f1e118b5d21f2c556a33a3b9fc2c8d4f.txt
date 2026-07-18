@@ -1,0 +1,1 @@
+<service name="changeOrderStatus" engine="java" auth="true" location="org.apache.ofbiz.order.order.OrderServices" invoke="setOrderStatus"> <description>Change the status of an existing order</description>

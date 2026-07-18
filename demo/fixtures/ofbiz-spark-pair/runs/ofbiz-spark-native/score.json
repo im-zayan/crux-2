@@ -1,0 +1,9 @@
+{
+  "conclusion": "stronger",
+  "correctness": 3,
+  "crossLayerCompleteness": 3,
+  "citationSupport": 3,
+  "toolCalls": 80,
+  "wallTimeMs": 136262,
+  "notes": "Independent Terra review: complete cross-layer account with precise evidence, including payment-result writes."
+}

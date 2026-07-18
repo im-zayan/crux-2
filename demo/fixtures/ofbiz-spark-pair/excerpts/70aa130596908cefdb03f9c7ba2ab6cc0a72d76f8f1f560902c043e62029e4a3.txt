@@ -1,0 +1,1 @@
+- An entity engine to define, load and manipulate data. - A service engine to define and control business logic. - A widget system to draw and interact with a user interface.

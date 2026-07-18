@@ -1,0 +1,1 @@
+context.dayComplete = EntityUtil.filterByAnd(dayList, [statusId: 'ORDER_COMPLETED']) context.dayCancelled = EntityUtil.filterByAnd(dayList, [statusId: 'ORDER_CANCELLED']) context.dayRejected = EntityUtil.filterByAnd(dayList, [statusId: 'ORDER_REJECTED'])

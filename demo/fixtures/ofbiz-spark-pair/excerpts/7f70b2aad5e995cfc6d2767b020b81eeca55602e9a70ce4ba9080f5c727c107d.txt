@@ -1,0 +1,1 @@
+click on a link where a trackingcode is specified. + For more info look at the program: `applications/marketing/src/org/apache/ofbiz/marketing/tracking/TrackingCodeEvents.java`

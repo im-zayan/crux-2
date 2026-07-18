@@ -1,0 +1,1 @@
+* 1. **Idempotency**: It is safe to re-run multiple times. If components are already *    fully reserved, the service will perform no actions. * 2. **Manual-First Support**: It respects existing manual reservations. If a user

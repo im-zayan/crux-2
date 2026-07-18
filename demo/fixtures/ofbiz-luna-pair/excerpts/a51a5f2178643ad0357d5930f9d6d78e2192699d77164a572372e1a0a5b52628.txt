@@ -1,0 +1,1 @@
+exprList.add(EntityCondition.makeCondition('orderTypeId', EntityOperator.EQUALS, 'SALES_ORDER')) exprList.add(EntityCondition.makeCondition('statusId', EntityOperator.NOT_EQUAL, 'ORDER_CANCELLED'))

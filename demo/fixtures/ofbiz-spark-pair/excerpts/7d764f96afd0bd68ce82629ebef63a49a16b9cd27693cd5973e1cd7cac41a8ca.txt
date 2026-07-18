@@ -1,0 +1,1 @@
+</service> <service name="sendOrderChangeNotification" engine="java" require-new-transaction="true" max-retry="3" location="org.apache.ofbiz.order.order.OrderServices" invoke="sendOrderChangeNotification">

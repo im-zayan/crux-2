@@ -1,0 +1,1 @@
+An application can be dedicated for a specifics business and can use part of other applications. + With Apache OFBiz OOTB (Out Of The Box) you will find the main application (the <<CORE_APPLICATION_COMPONENTS, Core Application>>) and with OFBIZ plugins you can find application more business specifics.

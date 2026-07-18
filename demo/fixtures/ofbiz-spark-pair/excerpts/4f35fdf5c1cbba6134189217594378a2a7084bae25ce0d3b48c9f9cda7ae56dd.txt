@@ -1,0 +1,1 @@
+<set field="initialyCollapsed" value="${groovy:'Y'.equals(parameters.hideFields)}" type="String"/> <script location="component://party/src/main/groovy/org/apache/ofbiz/party/party/FindParty.groovy"/> </actions>

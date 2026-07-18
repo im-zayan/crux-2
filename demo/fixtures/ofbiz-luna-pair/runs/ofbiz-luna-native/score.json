@@ -1,0 +1,9 @@
+{
+  "conclusion": "stronger",
+  "correctness": 2,
+  "crossLayerCompleteness": 2,
+  "citationSupport": 3,
+  "toolCalls": 8,
+  "wallTimeMs": 64620,
+  "notes": "Independent Terra review: stronger citation precision; both answers omitted a payment outcome and overgeneralized a conditional ECA."
+}

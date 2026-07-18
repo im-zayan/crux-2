@@ -1,0 +1,1 @@
+<ws:set field="appliedAmount" value="${groovy:org.apache.ofbiz.accounting.invoice.InvoiceWorker.getInvoiceApplied(invoice)}" type="BigDecimal"/> <ws:script location="component://accounting/src/main/groovy/org/apache/ofbiz/accounting/invoice/CreateApplicationList.groovy"/> <ws:script location="component://accounting/src/main/groovy/org/apache/ofbiz/accounting

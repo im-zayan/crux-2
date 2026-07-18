@@ -1,0 +1,1 @@
+BigDecimal shipGroupQuantity = genericResult.getBigDecimal("quantity"); BigDecimal cancelledQuantity = genericResult.getBigDecimal("cancelQuantity"); BigDecimal eventQuantityTmp = BigDecimal.ZERO;

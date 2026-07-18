@@ -1,0 +1,1 @@
+<get-related-one relation-name="CreatedByUserLogin" value-field="order" to-value-field="createdByUserLogin" /> <set field="partyIdTo" from-field="createdByUserLogin.partyId"/><!-- store partyId to answer --> </actions>

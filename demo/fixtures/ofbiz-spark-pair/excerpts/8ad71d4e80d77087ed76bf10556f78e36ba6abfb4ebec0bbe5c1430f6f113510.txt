@@ -1,0 +1,1 @@
+<StatusValidChange statusId="JOB_T_CREATED" statusIdTo="JOB_T_SCHEDULED"/> <StatusValidChange statusId="JOB_T_CREATED" statusIdTo="JOB_T_CANCELLED"/> <StatusValidChange statusId="JOB_T_SCHEDULED" statusIdTo="JOB_T_RUNNING"/>

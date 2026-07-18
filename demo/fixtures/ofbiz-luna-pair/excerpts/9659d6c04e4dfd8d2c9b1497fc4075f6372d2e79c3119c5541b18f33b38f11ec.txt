@@ -1,0 +1,1 @@
+GenericValue productStore = OrderReadHelper.getProductStoreFromOrder(dispatcher.getDelegator(), orderId); String headerStatus = "ORDER_CANCELLED"; String itemStatus = "ITEM_CANCELLED";

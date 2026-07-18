@@ -1,0 +1,1 @@
+<OrderItemType description="PO: Fixed Asset" hasTable="N" orderItemTypeId="ASSET_ORDER_ITEM" parentTypeId="PURCHASE_SPECIFIC"/> <OrderItemType description="Product Item" hasTable="N" orderItemTypeId="PRODUCT_ORDER_ITEM"/> <OrderItemType description="Work Item" hasTable="N" orderItemTypeId="WORK_ORDER_ITEM"/>

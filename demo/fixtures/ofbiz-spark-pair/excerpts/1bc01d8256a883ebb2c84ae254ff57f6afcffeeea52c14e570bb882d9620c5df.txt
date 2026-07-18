@@ -1,0 +1,1 @@
+<set-service-fields service-name="cancelOrderItemShipGrpInvRes" map="parameters" to-map="cancelOrderItemShipGrpInvResMap"/> <set field="cancelOrderItemShipGrpInvResMap.cancelQuantity" from-field="parameters.quantity"/> <!-- Step 1 cancel our reservation, we'll later reserve Inventory we want-->

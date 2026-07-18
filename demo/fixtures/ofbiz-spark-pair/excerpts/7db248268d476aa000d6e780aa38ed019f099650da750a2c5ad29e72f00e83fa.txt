@@ -1,0 +1,1 @@
+<call-service service-name="reserveProductInventoryByFacility" in-map-name="inputMap" />

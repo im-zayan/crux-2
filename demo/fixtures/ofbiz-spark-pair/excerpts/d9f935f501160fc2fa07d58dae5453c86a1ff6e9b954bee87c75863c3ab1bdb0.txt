@@ -1,0 +1,1 @@
+* * SATISFACTION vs CANCELLATION (appendInventoryItemDetail flag): * - Cancellation (Default: true): The reservation is removed without being consumed by production.

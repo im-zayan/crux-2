@@ -1,0 +1,1 @@
+location="component://content/minilang/survey/SurveyServices.xml" invoke="createSurveyResponse"> <description>Create a Survey Response w/ Response Answers</description> <auto-attributes mode="IN" entity-name="SurveyResponse" include="nonpk" optional="true"/>

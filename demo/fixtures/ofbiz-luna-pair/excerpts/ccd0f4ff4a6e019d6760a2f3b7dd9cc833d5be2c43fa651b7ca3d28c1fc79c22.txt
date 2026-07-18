@@ -1,0 +1,1 @@
+String orderStatus = orderHeader.getString("statusId"); if ("ORDER_CANCELLED".equals(orderStatus) || "ORDER_REJECTED".equals(orderStatus)) { return ServiceUtil.returnFailure(UtilProperties.getMessage(RESOURCE,

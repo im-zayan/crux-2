@@ -1,0 +1,1 @@
+<!--javascript libs--> <property name="VT_HDR_JAVASCRIPT['add']" value="/common/js/node_modules/jquery/dist/jquery.min.js"/> <property name="VT_HDR_JAVASCRIPT['add']" value="/common/js/node_modules/jquery-migrate/dist/jquery-migrate.min.js"/>

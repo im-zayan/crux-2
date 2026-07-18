@@ -1,0 +1,1 @@
+// FIXME: Not thread safe private static Set<String> serviceMethodNames = new HashSet<>(); private static Set<String> entityMethodNames = new HashSet<>();

@@ -1,0 +1,17 @@
+{
+  "schema": "crux.replay-run.v1",
+  "runId": "ofbiz-luna-native",
+  "sourceKind": "harbor",
+  "agent": {
+    "harness": "harbor",
+    "agent": "codex",
+    "model": "gpt-5.6-luna",
+    "version": "0.144.3",
+    "condition": "off"
+  },
+  "status": "completed",
+  "rawArtifacts": [
+    "agent/trajectory.json",
+    "hooks.jsonl"
+  ]
+}

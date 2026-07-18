@@ -1,0 +1,1 @@
+private static final UtilCache<URL, ControllerConfig> CONTROLLERCACHE = UtilCache .createUtilCache("webapp.ControllerConfig"); private static final UtilCache<String, List<ControllerConfig>> CONTROLLERSEARCHRESULTSCACHE = UtilCache

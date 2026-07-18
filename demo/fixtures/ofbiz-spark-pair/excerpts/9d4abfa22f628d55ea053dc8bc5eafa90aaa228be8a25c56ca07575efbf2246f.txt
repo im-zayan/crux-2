@@ -1,0 +1,1 @@
+assert wegs.statusId == 'WEGS_COMPLETED' : "Logical Satisfaction Failure: WorkEffortGoodStandard should be WEGS_COMPLETED for fully issued ${productId}" } else if (totalIssued > 0) {

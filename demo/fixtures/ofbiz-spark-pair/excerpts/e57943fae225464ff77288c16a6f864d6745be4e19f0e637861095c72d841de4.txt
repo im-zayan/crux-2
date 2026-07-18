@@ -1,0 +1,1 @@
+<service-resource type="model" loader="main" location="servicedef/services_cart.xml"/> <service-resource type="model" loader="main" location="servicedef/services_order.xml"/> <service-resource type="model" loader="main" location="servicedef/services_shoppinglist.xml"/>

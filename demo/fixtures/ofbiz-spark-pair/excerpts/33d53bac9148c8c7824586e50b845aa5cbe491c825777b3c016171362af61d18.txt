@@ -1,0 +1,1 @@
+Debug.logInfo("Created test order with id: " + orderId, MODULE); boolean approved = OrderChangeHelper.approveOrder(dispatcher, userLogin, orderId); Debug.logInfo("Test order with id: " + orderId + " has been approved: " + approved, MODULE);

@@ -1,0 +1,1 @@
+<service name="productAvailabilityByFacility" engine="groovy" location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderServicesScript.groovy" invoke="productAvailabilityByFacility" auth="true"> <description>

@@ -1,0 +1,1 @@
+<service name="recreateOrderAdjustments" engine="groovy" auth="true" location="component://order/src/main/groovy/org/apache/ofbiz/order/order/OrderServicesScript.groovy" invoke="recreateOrderAdjustments"> <description>Remove all existing order adjustments, recalc them and persist in OrderAdjustment.</description>

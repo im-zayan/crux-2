@@ -1,0 +1,1 @@
+// prepare the mail info String templateName = "component://order/template/email/EmailProcessNotify.ftl";

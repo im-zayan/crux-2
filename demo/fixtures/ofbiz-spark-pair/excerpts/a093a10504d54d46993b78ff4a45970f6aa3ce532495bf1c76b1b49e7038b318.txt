@@ -1,0 +1,1 @@
+<ExtendedAttributes> <ExtendedAttribute Name="statusId" Value="ORDER_CANCELLED"/> <ExtendedAttribute Name="serviceName" Value="changeOrderStatus"/>
