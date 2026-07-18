@@ -385,7 +385,7 @@ class NormalizeTests(unittest.TestCase):
             events = self.read_events(normalize(source, root / "bundle", run_id="scrubbed"))
             rendered = "\n".join(json.dumps(event) for event in events)
 
-            for secret in ("testsecret", "raw-session-123", "embedded-session-456", "hunter2", "abc123", "top.secret.value", "user:pass", "anothersecret"):
+            for secret in ("fixture-api-key-value", "raw-session-123", "embedded-session-456", "hunter2", "abc123", "sample", "user:pass", "fixture-output-value"):
                 self.assertNotIn(secret, rendered)
             self.assertNotIn("<environment_context>", rendered)
             self.assertIn("Explain cancellation behavior.", rendered)
