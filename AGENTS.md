@@ -87,9 +87,12 @@ Assume this project will feel the consequences of today's setup choices within t
 - Treat setup conventions as provisional decisions, not code law. Re-evaluate them when the project crosses a new phase or when the same friction appears twice.
 - Remember that the agent creating a shortcut is likely to be the agent debugging and extending it a few minutes later. Optimize for the whole session, not the next tool call.
 - This rule is part of the Crux thesis: tool availability does not guarantee tool selection. Make tool discovery and explicit capability checks part of the workflow.
+- Commit in atomic, reviewable units. After each logical checkpoint, have fresh Terra-high reviewers inspect the fixed commit range along separate Standards and Spec axes. The builder's own validation is necessary but is not the review.
+- Keep deadline-mode review adversarial but material: prioritize incorrect claims, broken replay contracts, privacy leaks, irreproducible runs, and demo failures; skip taste-only nitpicks that do not change the outcome.
 
 ## Working documents
 
+- `HARNESS.md` — backward design from the final replay to artifacts, events, adapters, hooks, fixtures, and scoring.
 - `PAPER_BRIEF.md` — concept, demo narrative, hypotheses, and longer-term experimental framing.
 - `BENCHMARK_PLAN.md` — repository selection, primary task, lean eight-run plan, and optional future controls.
 - `research/behavioral-foundations.md` — primary-source support and caveats.

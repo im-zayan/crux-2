@@ -2,6 +2,19 @@
 
 This file provides instructions and context for AI coding agents working on this project.
 
+`AGENTS.md` is the canonical project brief. Read it fully before changing the harness, Crux engine, evaluation, replay, or public copy.
+
+In particular:
+
+- build a funny, visual demonstration of the capability-policy gap and silent contextual steering in unfamiliar-codebase spelunking;
+- use Beads for execution state and `HARNESS.md` as the architectural contract;
+- compare Crux on/off within both Codex and Claude Code without turning the demo into a vendor leaderboard;
+- show observable actions and interventions, never invented hidden reasoning;
+- refer to the motivating private system only as a proprietary ERP system;
+- inspect specialist tools, libraries, scaffolds, and prior project capabilities before hand-rolling infrastructure;
+- treat KISS and YAGNI as product-scope heuristics, not automatic reasons to reject tooling whose cost will be repaid in the same accelerated session;
+- treat early setup conventions as provisional rather than code law.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:6cd5cc61 -->
 ## Beads Issue Tracker
 
@@ -60,18 +73,19 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-_Add your build and test commands here_
-
 ```bash
-# Example:
-# npm install
-# npm test
+npm install
+npm run build
+python3 -m unittest discover
 ```
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+Python prepares pinned fixtures, runs both agent harnesses, performs Crux retrieval, and normalizes immutable raw streams. The React + Vite app replays sanitized `crux.trace.v1` bundles without requiring live agents, credentials, or source checkouts.
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- Keep raw run artifacts append-only and ignored until sanitized.
+- Keep external repositories under ignored `.workspaces` and the private prior prototype under ignored `.vendor`.
+- Keep adapters harness-specific and the normalized event model harness-independent.
+- Use native CSS, Phosphor icons, and motivated Motion animation in the replay.
