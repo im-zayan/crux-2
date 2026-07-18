@@ -1,0 +1,7 @@
+{
+  "conclusion": "unscored",
+  "citationSupport": null,
+  "toolCalls": 9,
+  "wallTimeMs": 127179,
+  "notes": "Generated mechanically. Add human scoring without editing events.jsonl."
+}

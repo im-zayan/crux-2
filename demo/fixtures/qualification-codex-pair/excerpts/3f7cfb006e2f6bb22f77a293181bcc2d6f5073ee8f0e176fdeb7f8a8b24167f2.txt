@@ -1,0 +1,1 @@
+<service-rules> <on event="allocation.cancelled"> <invoke service="release_nearest_slot" field="nearest_slot" />

@@ -23,12 +23,56 @@ from typing import Any, Iterable
 
 TRACE_SCHEMA = "crux.trace.v1"
 MAX_MESSAGE = 1_400
+MAX_FINAL = 12_000
 MAX_TOOL_ARGUMENTS = 700
 MAX_TOOL_RESULT = 1_400
 MAX_EXCERPT = 900
 TEXT_EXTENSIONS = r"(?:py|ts|tsx|js|jsx|java|xml|groovy|md|mdx|json|toml|yaml|yml|sql)"
 CITATION = re.compile(rf"(?P<path>[A-Za-z0-9_./-]+\.{TEXT_EXTENSIONS}):(?P<line>\d+)")
 ABSOLUTE_HOST_PATH = re.compile(r"/(?:Users|home|private|var/folders|tmp)/[^\s'\"`]+")
+SENSITIVE_KEY = re.compile(
+    r"(?:api[_-]?key|token|authorization|password|passwd|secret|credential|cookie|access[_-]?key|private[_-]?key)",
+    re.IGNORECASE,
+)
+INTERNAL_ENVELOPE_KEY = re.compile(
+    r"^(?:session[_-]?id|tool[_-]?use[_-]?id|transcript[_-]?path|hook[_-]?event[_-]?name|permission[_-]?mode)$",
+    re.IGNORECASE,
+)
+SECRET_ASSIGNMENT = re.compile(
+    r"\b(?P<name>[A-Za-z0-9_]*(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|PASSWD|AUTHORIZATION|COOKIE|CREDENTIAL)[A-Za-z0-9_]*)"
+    r"\s*=\s*(?:\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s;]+)",
+    re.IGNORECASE,
+)
+SECRET_MAPPING = re.compile(
+    r"(?P<prefix>['\"]?[A-Za-z0-9_]*(?:api[_-]?key|token|authorization|password|passwd|secret|credential|cookie|access[_-]?key|private[_-]?key)[A-Za-z0-9_]*['\"]?\s*[:=]\s*)"
+    r"(?:\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;}]+)",
+    re.IGNORECASE,
+)
+INTERNAL_IDENTIFIER_MAPPING = re.compile(
+    r"(?P<prefix>['\"]?(?:session[_-]?id|tool[_-]?use[_-]?id|transcript[_-]?path|hook[_-]?event[_-]?name|permission[_-]?mode)['\"]?\s*[:=]\s*)"
+    r"(?:\"[^\"\r\n]*\"|'[^'\r\n]*'|[^\s,;}]+)",
+    re.IGNORECASE,
+)
+BEARER_SECRET = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
+URL_CREDENTIALS = re.compile(r"(?P<scheme>https?://)[^/@\s:]+:[^/@\s]+@", re.IGNORECASE)
+KNOWN_TOKEN = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|gh[oprsu]_[A-Za-z0-9_]{12,}|xox[baprs]-[A-Za-z0-9-]{12,})\b")
+PRIVATE_KEY_BLOCK = re.compile(
+    r"-----BEGIN [^-\r\n]*PRIVATE KEY-----.*?-----END [^-\r\n]*PRIVATE KEY-----",
+    re.IGNORECASE | re.DOTALL,
+)
+ENVELOPE_NAMES = (
+    "recommended_plugins",
+    "environment_context",
+    "permissions instructions",
+    "skills_instructions",
+    "apps_instructions",
+    "plugins_instructions",
+    "app-context",
+)
+ENVELOPE_BLOCK = re.compile(
+    r"<(?P<tag>" + "|".join(re.escape(name) for name in ENVELOPE_NAMES) + r")(?:\s[^>]*)?>.*?</(?P=tag)\s*>",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -73,6 +117,14 @@ def _bounded_text(value: Any, limit: int) -> str:
         return ""
     if not isinstance(value, str):
         value = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    value = ENVELOPE_BLOCK.sub("", value)
+    value = PRIVATE_KEY_BLOCK.sub("<redacted-private-key>", value)
+    value = SECRET_ASSIGNMENT.sub(lambda match: f"{match.group('name')}=<redacted>", value)
+    value = BEARER_SECRET.sub("Bearer <redacted>", value)
+    value = SECRET_MAPPING.sub(lambda match: f"{match.group('prefix')}<redacted>", value)
+    value = INTERNAL_IDENTIFIER_MAPPING.sub(lambda match: f"{match.group('prefix')}<redacted>", value)
+    value = URL_CREDENTIALS.sub(lambda match: f"{match.group('scheme')}<redacted>@", value)
+    value = KNOWN_TOKEN.sub("<redacted-token>", value)
     value = ABSOLUTE_HOST_PATH.sub("<local-path>", value)
     value = value.replace("\x00", "")
     if len(value) <= limit:
@@ -89,11 +141,13 @@ def _public_value(value: Any, *, limit: int) -> Any:
     if isinstance(value, list):
         return [_public_value(item, limit=limit) for item in value[:8]]
     if isinstance(value, dict):
-        return {
-            str(key): _public_value(item, limit=limit)
-            for key, item in list(value.items())[:12]
-            if str(key).lower() not in {"token", "api_key", "authorization", "password"}
-        }
+        public: dict[str, Any] = {}
+        for key, item in list(value.items())[:12]:
+            name = str(key)
+            if INTERNAL_ENVELOPE_KEY.search(name):
+                continue
+            public[name] = "<redacted>" if SENSITIVE_KEY.search(name) else _public_value(item, limit=limit)
+        return public
     return _bounded_text(value, limit)
 
 
@@ -149,7 +203,8 @@ class EventWriter:
     run_id: str
     origin: datetime | None
     events: list[dict[str, Any]]
-    last_at_ms: int = 0
+    latest_at_ms: int = 0
+    emission_order: int = 0
 
     def emit(
         self,
@@ -160,12 +215,12 @@ class EventWriter:
         source: str,
         raw_ref: str | None = None,
     ) -> None:
-        at_ms = max(self.last_at_ms, _relative_ms(at, self.origin, self.last_at_ms))
-        self.last_at_ms = at_ms
+        at_ms = _relative_ms(at, self.origin, self.latest_at_ms)
+        self.latest_at_ms = max(self.latest_at_ms, at_ms)
+        self.emission_order += 1
         item: dict[str, Any] = {
             "schema": TRACE_SCHEMA,
             "runId": self.run_id,
-            "seq": len(self.events) + 1,
             "atMs": at_ms,
             "type": event_type,
             "source": source,
@@ -173,7 +228,32 @@ class EventWriter:
         }
         if raw_ref:
             item["rawRef"] = raw_ref
+        item["_emissionOrder"] = self.emission_order
         self.events.append(item)
+
+    def finalize(self) -> None:
+        priority = {
+            "run.started": 0,
+            "capability.available": 10,
+            "prompt.submitted": 20,
+            "agent.message": 30,
+            "tool.called": 40,
+            "crux.intervened": 50,
+            "evidence.observed": 60,
+            "tool.returned": 70,
+            "answer.final": 80,
+            "run.finished": 100,
+        }
+        self.events.sort(
+            key=lambda event: (
+                event["atMs"],
+                priority.get(event["type"], 50),
+                event["_emissionOrder"],
+            )
+        )
+        for seq, event in enumerate(self.events, start=1):
+            event["seq"] = seq
+            event.pop("_emissionOrder", None)
 
 
 def _extract_citations(writer: EventWriter, text: str, *, at: Any, raw_ref: str) -> None:
@@ -192,12 +272,15 @@ def _extract_citations(writer: EventWriter, text: str, *, at: Any, raw_ref: str)
         )
 
 
-def _is_public_task_prompt(text: str) -> bool:
-    """Drop transport/setup envelopes while retaining the actual user task."""
-    stripped = text.lstrip()
-    return bool(stripped) and not stripped.startswith(
-        ("<recommended_plugins>", "<environment_context>", "<permissions instructions>", "<skills_instructions>")
-    )
+def _public_task_prompt(text: Any) -> str:
+    """Remove transport/setup envelopes while retaining adjacent user text."""
+    if not isinstance(text, str):
+        return ""
+    previous = None
+    while text != previous:
+        previous = text
+        text = ENVELOPE_BLOCK.sub("", text)
+    return _bounded_text(text.strip(), MAX_MESSAGE)
 
 
 def _atif_events(
@@ -212,11 +295,12 @@ def _atif_events(
         timestamp = step.get("timestamp")
         raw_ref = f"agent/trajectory.json:step:{step.get('step_id', '?')}"
         source = step.get("source")
-        message = _bounded_text(step.get("message"), MAX_MESSAGE)
-        if source == "user" and _is_public_task_prompt(message):
+        raw_message = step.get("message")
+        message = _bounded_text(raw_message, MAX_MESSAGE)
+        if source == "user" and (public_prompt := _public_task_prompt(raw_message)):
             writer.emit(
                 "prompt.submitted",
-                {"text": message},
+                {"text": public_prompt},
                 at=timestamp,
                 source="native-trajectory",
                 raw_ref=raw_ref,
@@ -230,7 +314,7 @@ def _atif_events(
                 raw_ref=raw_ref,
             )
             _extract_citations(writer, message, at=timestamp, raw_ref=raw_ref)
-            final_holder[:] = [message]
+            final_holder[:] = [_bounded_text(raw_message, MAX_FINAL)]
 
         details = step.get("extra") if isinstance(step.get("extra"), dict) else {}
         call_details = details.get("tool_call_details") if isinstance(details.get("tool_call_details"), dict) else {}
@@ -291,7 +375,7 @@ def _raw_stream_events(writer: EventWriter, stdout_path: Path, *, final_holder: 
             if text:
                 writer.emit("agent.message", {"text": text}, at=timestamp, source="raw-stream", raw_ref=raw_ref)
                 _extract_citations(writer, text, at=timestamp, raw_ref=raw_ref)
-                final_holder[:] = [text]
+                final_holder[:] = [_bounded_text(content, MAX_FINAL)]
         elif item_type in {"command_execution", "tool_use", "function_call"}:
             call_id = str(item.get("call_id") or item.get("id") or line_number)
             tool = str(item.get("name") or item.get("tool_name") or "exec")
@@ -327,13 +411,6 @@ def _hook_events(writer: EventWriter, hook_path: Path, excerpts_dir: Path) -> No
                 (excerpts_dir / f"{digest}.txt").write_text(snippet + "\n", encoding="utf-8")
             lead = {"path": _bounded_text(item.get("path"), 240), "line": item.get("line"), "excerpt": digest}
             leads.append(lead)
-            writer.emit(
-                "evidence.observed",
-                {**lead, "origin": "crux"},
-                at=record.get("timestamp"),
-                source="crux-hook",
-                raw_ref=f"hooks.jsonl:{line_number}",
-            )
         context = _bounded_text(record.get("context"), MAX_EXCERPT)
         # A hook call is not an intervention unless it actually supplied a lead.
         # The caller already receives capability.available, so skipping empty
@@ -352,6 +429,14 @@ def _hook_events(writer: EventWriter, hook_path: Path, excerpts_dir: Path) -> No
             source="crux-hook",
             raw_ref=f"hooks.jsonl:{line_number}",
         )
+        for lead in leads:
+            writer.emit(
+                "evidence.observed",
+                {**lead, "origin": "crux"},
+                at=record.get("timestamp"),
+                source="crux-hook",
+                raw_ref=f"hooks.jsonl:{line_number}",
+            )
 
 
 def _find_hook_log(source: Path) -> Path | None:
@@ -362,7 +447,7 @@ def _find_hook_log(source: Path) -> Path | None:
     return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
-def normalize(source: Path, output: Path, *, run_id: str | None = None) -> Path:
+def normalize(source: Path, output: Path, *, run_id: str | None = None, append: bool = False) -> Path:
     """Write one self-contained sanitized replay bundle and return its run directory."""
     source = source.resolve()
     output = output.resolve()
@@ -376,6 +461,8 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None) -> Path:
     run_dir = output / "runs" / selected_run_id
     excerpts_dir = output / "excerpts"
     if run_dir.exists():
+        if append:
+            raise FileExistsError(f"run already exists in append mode: {selected_run_id}")
         shutil.rmtree(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     excerpts_dir.mkdir(parents=True, exist_ok=True)
@@ -430,7 +517,7 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None) -> Path:
             final_path = answer_artifact
             final_source = "artifacts/app/answer.md"
     if final_path.is_file():
-        final_holder[:] = [_bounded_text(final_path.read_text(encoding="utf-8", errors="replace"), MAX_MESSAGE)]
+        final_holder[:] = [_bounded_text(final_path.read_text(encoding="utf-8", errors="replace"), MAX_FINAL)]
     captured_final = bool(final_holder and (status == "completed" or final_path.is_file()))
     if captured_final:
         writer.emit(
@@ -452,6 +539,7 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None) -> Path:
         source="harbor" if is_harbor else "raw-run",
         raw_ref="result.json" if is_harbor else "process.json",
     )
+    writer.finalize()
 
     tool_calls = sum(1 for event in writer.events if event["type"] == "tool.called")
     score = {
@@ -473,25 +561,32 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None) -> Path:
     with (run_dir / "events.jsonl").open("w", encoding="utf-8") as handle:
         for event in writer.events:
             handle.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
-    (run_dir / "final.md").write_text((final_holder[-1] if captured_final else "No final answer captured.") + "\n", encoding="utf-8")
+    final_document = (final_holder[-1] if captured_final else "No final answer captured.").rstrip() + "\n"
+    (run_dir / "final.md").write_text(final_document, encoding="utf-8")
     (run_dir / "score.json").write_text(json.dumps(score, indent=2) + "\n", encoding="utf-8")
 
-    experiment = {
-        "schema": "crux.replay.v1",
-        "runs": [{"runId": selected_run_id, "label": f"{metadata['agent']} ({metadata['condition']})"}],
-        "presentationOrder": [selected_run_id],
-    }
-    (output / "experiment.json").write_text(json.dumps(experiment, indent=2) + "\n", encoding="utf-8")
+    experiment_path = output / "experiment.json"
+    existing = _read_json(experiment_path)
+    existing_runs = existing.get("runs") if isinstance(existing.get("runs"), list) else []
+    run_entry = {"runId": selected_run_id, "label": f"{metadata['agent']} ({metadata['condition']})"}
+    runs = [item for item in existing_runs if isinstance(item, dict) and item.get("runId") != selected_run_id]
+    runs.append(run_entry)
+    existing_order = existing.get("presentationOrder") if isinstance(existing.get("presentationOrder"), list) else []
+    presentation_order = [item for item in existing_order if isinstance(item, str) and item != selected_run_id]
+    presentation_order.append(selected_run_id)
+    experiment = {"schema": "crux.replay.v1", "runs": runs, "presentationOrder": presentation_order}
+    experiment_path.write_text(json.dumps(experiment, indent=2) + "\n", encoding="utf-8")
     return run_dir
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="Harbor trial directory or raw Crux run directory")
-    parser.add_argument("output", type=Path, help="Replay bundle directory to create or replace")
+    parser.add_argument("output", type=Path, help="Replay bundle directory to create or extend")
     parser.add_argument("--run-id", help="Public stable run identifier (defaults to the source trial name)")
+    parser.add_argument("--append", action="store_true", help="Add a run and refuse to replace an existing run ID")
     args = parser.parse_args()
-    run_dir = normalize(args.source, args.output, run_id=args.run_id)
+    run_dir = normalize(args.source, args.output, run_id=args.run_id, append=args.append)
     print(run_dir)
 
 

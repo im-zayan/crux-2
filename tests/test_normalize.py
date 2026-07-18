@@ -5,77 +5,254 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bench.normalize import normalize
+from bench.normalize import MAX_FINAL, normalize
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FAILED_HARBOR_TRIAL = (
-    ROOT
-    / "runs/harbor/qualification-codex/2026-07-18__13-09-20/qualification__XnZwRjU"
-)
+SUCCESS_FIXTURE = ROOT / "demo/fixtures/qualification-codex-crux-success"
 
 
 class NormalizeTests(unittest.TestCase):
     def read_events(self, run_dir: Path) -> list[dict]:
         return [json.loads(line) for line in (run_dir / "events.jsonl").read_text().splitlines()]
 
-    def test_harbor_partial_trial_is_replayable_without_system_prompt(self) -> None:
-        self.assertTrue(FAILED_HARBOR_TRIAL.is_dir(), "qualification artifact is required")
+    def make_raw(
+        self,
+        root: Path,
+        *,
+        agent: str = "codex",
+        exit_code: int = 0,
+        stdout: list[dict] | None = None,
+        hooks: list[dict] | None = None,
+    ) -> Path:
+        root.mkdir()
+        (root / "manifest.json").write_text(json.dumps({"agent": agent, "model": "demo"}))
+        (root / "process.json").write_text(
+            json.dumps(
+                {
+                    "started_at": "2026-07-18T12:00:00Z",
+                    "finished_at": "2026-07-18T12:00:04Z",
+                    "exit_code": exit_code,
+                }
+            )
+        )
+        if stdout is not None:
+            (root / "stdout.jsonl").write_text("".join(json.dumps(item) + "\n" for item in stdout))
+        if hooks is not None:
+            (root / "hooks.jsonl").write_text("".join(json.dumps(item) + "\n" for item in hooks))
+        return root
+
+    def make_harbor_trial(self, root: Path) -> Path:
+        root.mkdir()
+        (root / "agent").mkdir()
+        (root / "result.json").write_text(
+            json.dumps(
+                {
+                    "task_name": "synthetic-qualification",
+                    "finished_at": "2026-07-18T12:00:04Z",
+                    "exception_info": {"exception_type": "SyntheticFailure"},
+                    "agent_execution": {
+                        "started_at": "2026-07-18T12:00:00Z",
+                        "finished_at": "2026-07-18T12:00:04Z",
+                    },
+                    "agent_info": {"name": "codex", "model_info": {"name": "demo"}},
+                }
+            )
+        )
+        (root / "config.json").write_text(json.dumps({"agent": {"name": "codex"}}))
+        (root / "agent/trajectory.json").write_text(
+            json.dumps(
+                {
+                    "steps": [
+                        {
+                            "step_id": 1,
+                            "timestamp": "2026-07-18T12:00:01Z",
+                            "source": "user",
+                            "message": "<permissions instructions>private setup</permissions instructions>",
+                        },
+                        {
+                            "step_id": 2,
+                            "timestamp": "2026-07-18T12:00:02Z",
+                            "source": "agent",
+                            "message": "Inspecting the repository.",
+                            "tool_calls": [
+                                {
+                                    "tool_call_id": "c1",
+                                    "function_name": "exec",
+                                    "arguments": {"command": "rg cancel"},
+                                },
+                                {
+                                    "tool_call_id": "c2",
+                                    "function_name": "exec",
+                                    "arguments": {"command": "rg payment"},
+                                },
+                            ],
+                        },
+                    ]
+                }
+            )
+        )
+        return root
+
+    def test_harbor_partial_trial_is_replayable_without_ignored_raw_run(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            run_dir = normalize(FAILED_HARBOR_TRIAL, Path(temp) / "bundle", run_id="qualification-codex-on")
+            source = self.make_harbor_trial(Path(temp) / "trial")
+            run_dir = normalize(source, Path(temp) / "bundle", run_id="qualification-codex-on")
             events = self.read_events(run_dir)
 
             self.assertEqual(events[0]["type"], "run.started")
             self.assertEqual(events[-1]["type"], "run.finished")
             self.assertEqual(events[-1]["payload"]["status"], "failed")
-            self.assertGreater(sum(event["type"] == "tool.called" for event in events), 1)
+            self.assertEqual(sum(event["type"] == "tool.called" for event in events), 2)
             self.assertNotIn("answer.final", [event["type"] for event in events])
             rendered = "\n".join(json.dumps(event) for event in events)
             self.assertNotIn("<permissions instructions>", rendered)
             self.assertEqual((run_dir / "final.md").read_text(), "No final answer captured.\n")
             self.assertTrue((run_dir / "score.json").is_file())
 
-    def test_raw_stream_and_hook_create_portable_intervention_and_excerpt(self) -> None:
+    def test_native_and_hook_events_are_merged_by_timestamp(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            source = Path(temp) / "raw"
-            source.mkdir()
-            (source / "manifest.json").write_text(json.dumps({"agent": "codex-crux", "model": "demo"}))
-            (source / "process.json").write_text(json.dumps({"started_at": "2026-07-18T12:00:00Z", "finished_at": "2026-07-18T12:00:03Z", "exit_code": 0}))
-            (source / "stdout.jsonl").write_text(
-                json.dumps({"type": "command_execution", "timestamp": "2026-07-18T12:00:01Z", "item": {"id": "c1", "command": "rg cancel src/orders.py", "aggregated_output": "src/orders.py:4"}})
-                + "\n"
-                + json.dumps({"type": "agent_message", "timestamp": "2026-07-18T12:00:02Z", "item": {"text": "The direct state change is in src/orders.py:4."}})
-                + "\n"
-            )
-            (source / "hooks.jsonl").write_text(
-                json.dumps({"timestamp": 1784376001, "tool_name": "Bash", "intent_proxy": "cancel allocation", "context": "lead", "evidence": [{"path": "config/service_rules.xml", "line": 2, "snippet": "release reservation"}]})
-                + "\n"
+            source = self.make_raw(
+                Path(temp) / "raw",
+                agent="codex-crux",
+                stdout=[
+                    {
+                        "type": "command_execution",
+                        "timestamp": "2026-07-18T12:00:01Z",
+                        "item": {"id": "c1", "command": "rg cancel", "aggregated_output": "one"},
+                    },
+                    {
+                        "type": "command_execution",
+                        "timestamp": "2026-07-18T12:00:03Z",
+                        "item": {"id": "c2", "command": "rg payment", "aggregated_output": "two"},
+                    },
+                ],
+                hooks=[
+                    {
+                        "timestamp": "2026-07-18T12:00:02Z",
+                        "tool_name": "Bash",
+                        "intent_proxy": "cancel allocation",
+                        "context": "lead",
+                        "evidence": [
+                            {"path": "config/service_rules.xml", "line": 2, "snippet": "release reservation"}
+                        ],
+                    }
+                ],
             )
             output = Path(temp) / "bundle"
-            run_dir = normalize(source, output, run_id="raw-on")
-            events = self.read_events(run_dir)
+            events = self.read_events(normalize(source, output, run_id="raw-on"))
+            event_types = [event["type"] for event in events]
 
-            self.assertIn("crux.intervened", [event["type"] for event in events])
-            self.assertIn("evidence.observed", [event["type"] for event in events])
+            first_call = next(i for i, event in enumerate(events) if event["type"] == "tool.called")
+            intervention = event_types.index("crux.intervened")
+            second_call = next(
+                i for i, event in enumerate(events) if event["type"] == "tool.called" and event["payload"]["callId"] == "c2"
+            )
+            self.assertLess(first_call, intervention)
+            self.assertLess(intervention, second_call)
+            self.assertEqual([event["seq"] for event in events], list(range(1, len(events) + 1)))
+            self.assertEqual([event["atMs"] for event in events], sorted(event["atMs"] for event in events))
             excerpt = next((output / "excerpts").glob("*.txt"))
             self.assertEqual(excerpt.read_text(), "release reservation\n")
-            self.assertEqual((run_dir / "manifest.json").is_file(), True)
+
+    def test_checked_in_success_fixture_has_interventions_mid_trace(self) -> None:
+        run_dir = SUCCESS_FIXTURE / "runs/qualification-codex-crux-success"
+        events = self.read_events(run_dir)
+        event_types = [event["type"] for event in events]
+        first_intervention = event_types.index("crux.intervened")
+        last_call = max(i for i, event in enumerate(events) if event["type"] == "tool.called")
+
+        self.assertLess(first_intervention, last_call)
+        self.assertLess(events[first_intervention]["atMs"], events[-1]["atMs"])
+        self.assertEqual([event["atMs"] for event in events], sorted(event["atMs"] for event in events))
+
+    def test_append_builds_one_experiment_without_overwriting_first_run(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            output = root / "bundle"
+            first = self.make_raw(root / "native", agent="codex")
+            second = self.make_raw(root / "crux", agent="codex-crux")
+            normalize(first, output, run_id="native")
+            first_manifest = (output / "runs/native/manifest.json").read_text()
+            normalize(second, output, run_id="crux", append=True)
+            experiment = json.loads((output / "experiment.json").read_text())
+
+            self.assertEqual(experiment["presentationOrder"], ["native", "crux"])
+            self.assertEqual([run["runId"] for run in experiment["runs"]], ["native", "crux"])
+            self.assertEqual((output / "runs/native/manifest.json").read_text(), first_manifest)
+            with self.assertRaises(FileExistsError):
+                normalize(second, output, run_id="crux", append=True)
+
+    def test_secrets_envelopes_and_internal_ids_are_scrubbed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(
+                root / "raw",
+                stdout=[
+                    {
+                        "type": "command_execution",
+                        "timestamp": "2026-07-18T12:00:01Z",
+                        "item": {
+                            "id": "c1",
+                            "arguments": {
+                                "api_key": "fixture-api-key-value",
+                                "session_id": "raw-session-123",
+                                "nested": {"password": "hunter2", "safe": "keep"},
+                                "command": "TOKEN=abc123 request Authorization: Bearer sample https://user:pass@example.test",
+                            },
+                            "output": "OPENAI_API_KEY=fixture-output-value\n{\"session_id\": \"embedded-session-456\"}\n-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----",
+                        },
+                    },
+                    {
+                        "type": "agent_message",
+                        "timestamp": "2026-07-18T12:00:02Z",
+                        "item": {
+                            "text": "<environment_context>host details</environment_context>\nExplain cancellation behavior."
+                        },
+                    },
+                ],
+            )
+            events = self.read_events(normalize(source, root / "bundle", run_id="scrubbed"))
+            rendered = "\n".join(json.dumps(event) for event in events)
+
+            for secret in ("testsecret", "raw-session-123", "embedded-session-456", "hunter2", "abc123", "top.secret.value", "user:pass", "anothersecret"):
+                self.assertNotIn(secret, rendered)
+            self.assertNotIn("<environment_context>", rendered)
+            self.assertIn("Explain cancellation behavior.", rendered)
+            self.assertIn("<redacted>", rendered)
+            self.assertIn('"safe": "keep"', rendered)
+
+    def test_final_answer_has_separate_larger_budget(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(root / "raw")
+            final = "A" * 5_000 + "\nLAST-CLAIM"
+            (source / "final.md").write_text(final)
+            run_dir = normalize(source, root / "bundle", run_id="long-final")
+            events = self.read_events(run_dir)
+            answer = next(event for event in events if event["type"] == "answer.final")["payload"]["text"]
+
+            self.assertGreater(len(answer), 1_400)
+            self.assertLessEqual(len(answer), MAX_FINAL)
+            self.assertTrue(answer.endswith("LAST-CLAIM"))
+            self.assertTrue((run_dir / "final.md").read_text().rstrip().endswith("LAST-CLAIM"))
 
     def test_raw_nonzero_exit_is_failed(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            source = Path(temp) / "raw"
-            source.mkdir()
-            (source / "process.json").write_text(json.dumps({"started_at": "2026-07-18T12:00:00Z", "finished_at": "2026-07-18T12:00:01Z", "exit_code": 1}))
-            run_dir = normalize(source, Path(temp) / "bundle", run_id="raw-failed")
+            root = Path(temp)
+            source = self.make_raw(root / "raw", exit_code=1)
+            run_dir = normalize(source, root / "bundle", run_id="raw-failed")
             self.assertEqual(self.read_events(run_dir)[-1]["payload"]["status"], "failed")
 
     def test_empty_hook_call_is_not_reported_as_an_intervention(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            source = Path(temp) / "raw"
-            source.mkdir()
-            (source / "manifest.json").write_text(json.dumps({"agent": "codex-crux"}))
-            (source / "hooks.jsonl").write_text(json.dumps({"timestamp": 1, "tool_name": "Bash", "evidence": [], "context": ""}) + "\n")
-            run_dir = normalize(source, Path(temp) / "bundle", run_id="empty-hook")
+            root = Path(temp)
+            source = self.make_raw(
+                root / "raw",
+                agent="codex-crux",
+                hooks=[{"timestamp": 1, "tool_name": "Bash", "evidence": [], "context": ""}],
+            )
+            run_dir = normalize(source, root / "bundle", run_id="empty-hook")
             self.assertNotIn("crux.intervened", [event["type"] for event in self.read_events(run_dir)])
 
 

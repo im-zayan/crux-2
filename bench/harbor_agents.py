@@ -65,12 +65,7 @@ class _CruxMixin:
                 "set -euo pipefail; "
                 "apt-get update >/dev/null && "
                 "apt-get install -y git python3 >/dev/null; "
-                "if [ ! -d /app/.git ]; then "
-                "git -C /app init -q && "
-                "git -C /app config user.email crux@example.invalid && "
-                "git -C /app config user.name Crux && "
-                "git -C /app add -A; "
-                "fi; "
+                "test -d /app/.git; "
                 f"python3 {REMOTE_PACKAGE}/index.py /app {REMOTE_INDEX}"
             ),
             timeout_sec=180,
