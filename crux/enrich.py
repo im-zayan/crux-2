@@ -111,7 +111,8 @@ def _local_chunkhound_root() -> Path | None:
         return None
     root = Path(root_value)
     config_path = root / ".chunkhound.json"
-    if not root.is_dir() or not config_path.is_file():
+    revision_marker = root / ".chunkhound" / "crux-index-revision"
+    if not root.is_dir() or not config_path.is_file() or not revision_marker.is_file():
         return None
     try:
         config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -131,7 +132,15 @@ def _local_chunkhound_root() -> Path | None:
     except (OSError, subprocess.SubprocessError):
         return None
     allowed_generated_files = {"?? .chunkhound.json", "?? .chunkhound/"}
-    if revision != expected_revision or any(line not in allowed_generated_files for line in changed):
+    try:
+        indexed_revision = revision_marker.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if (
+        revision != expected_revision
+        or indexed_revision != expected_revision
+        or any(line not in allowed_generated_files for line in changed)
+    ):
         return None
     return root
 

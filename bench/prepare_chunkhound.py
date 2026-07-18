@@ -51,26 +51,33 @@ def verify_checkout(repo: Path, expected_revision: str) -> None:
     ).strip()
     if revision != expected_revision:
         raise RuntimeError(f"expected repository {expected_revision}, got {revision}")
-    if subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True).stdout:
+    changed = subprocess.run(
+        ["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True
+    ).stdout.splitlines()
+    if any(line != "?? .chunkhound.json" for line in changed):
         raise RuntimeError(f"refusing dirty repository {repo}")
 
 
 def write_config(repo: Path, endpoint: str, model: str) -> Path:
     path = repo / ".chunkhound.json"
+    config = {
+        "embedding": {
+            "provider": "openai",
+            "model": model,
+            "base_url": endpoint,
+        },
+        "database": {"path": str(repo / ".chunkhound" / "db")},
+    }
     if path.exists():
-        raise RuntimeError(f"refusing to overwrite existing {path}")
+        try:
+            existing = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise RuntimeError(f"cannot verify existing {path}: {error}") from error
+        if existing != config:
+            raise RuntimeError(f"refusing to replace different {path}")
+        return path
     path.write_text(
-        json.dumps(
-            {
-                "embedding": {
-                    "provider": "openai",
-                    "model": model,
-                    "base_url": endpoint,
-                },
-                "database": {"path": str(repo / ".chunkhound" / "db")},
-            },
-            indent=2,
-        )
+        json.dumps(config, indent=2)
         + "\n",
         encoding="utf-8",
     )
@@ -107,6 +114,9 @@ def main() -> None:
             cwd=repo,
             check=True,
             timeout=args.index_timeout,
+        )
+        (repo / ".chunkhound" / "crux-index-revision").write_text(
+            args.expected_revision + "\n", encoding="utf-8"
         )
     except BaseException:
         config.unlink(missing_ok=True)
