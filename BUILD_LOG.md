@@ -343,3 +343,7 @@ What it added that no in-day layer produced:
 The builder did not grade the builder; neither did the builder's vendor.
 
 Then an independent evidence review found the actual stage beat. The native answer confidently anchored its full-cancellation explanation on `orderProcessXPDL.xml`; mechanical checks at the pinned SHA found no references outside the file, no registered XPDL/workflow engine, and a commented-out local DTD mapping. The Crux intervention's first relevant lead was `OrderChangeHelper.java:L118`, the live path called by `CheckOutHelper`. The demo therefore leads with those receipts, not a numeric model score: “in this run, native confidently documented a fossil.” The reviewer is provenance; the checkout is the authority.
+
+## 2026-07-18 - The video reenacts the thesis too
+
+At the submission-video step, Codex initially ignored the existing Opus-authored trailer renderer and hand-rolled a new frame engine. The human had to say, in effect, “look at the last one.” We then deleted the redundant renderer and made a 90-second edit of the proven Opus scene language instead: first-person confession, terminal inserts, split-screen reveal, other-agent chat bubbles, and a low score designed for live narration. The correction is preserved because it is the project’s thesis in miniature yet again: an available unfamiliar tool lost to a one-shotable custom solution until the environment—or in this case the human—forced the better path.

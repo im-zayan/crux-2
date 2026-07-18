@@ -14,7 +14,8 @@ let outputURL = URL(fileURLWithPath: CommandLine.arguments[3])
 let files = try FileManager.default.contentsOfDirectory(
     at: frameDirectory,
     includingPropertiesForKeys: nil
-).filter { $0.pathExtension == "jpg" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+).filter { ["jpg", "png"].contains($0.pathExtension.lowercased()) }
+ .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
 guard let firstURL = files.first,
       let firstSource = CGImageSourceCreateWithURL(firstURL as CFURL, nil),
