@@ -148,7 +148,7 @@ function App() {
           <article className="signal-card signal-native">
             <span><WarningCircle size={18} weight="fill" /> Native · 64,471 prompt tokens</span>
             <blockquote>“The XML invocation omits the quantity argument — so no stock is actually released at all.”</blockquote>
-            <p>Plausible. Specific. Probably the wrong cross-layer interpretation.</p>
+            <p>Plausible. Specific. The fixture does not support the zero-release claim.</p>
           </article>
           <article className="signal-card signal-enriched">
             <span><Sparkle size={18} weight="fill" /> Crux preflight · 65,287 prompt tokens</span>
@@ -156,7 +156,7 @@ function App() {
             <p>A small evidence block connected the declarative rule to its implementation.</p>
           </article>
         </div>
-        <p className="signal-caveat">One toy run, not a benchmark. Observed time was 78s vs 59s, but install/cache effects make that comparison invalid.</p>
+        <p className="signal-caveat">One toy run, not a benchmark. The fixture omits the service runner, so this is a changed inference—not runtime proof. Timing is invalidated by install/cache effects.</p>
         <div className="frontier-result">
           <span>Hard-repo frontier check</span>
           <strong>Both correct. Enriched wins narrowly on completeness—and loses clearly on efficiency.</strong>
