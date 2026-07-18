@@ -140,27 +140,29 @@ function App() {
 
       <section className="local-signal" aria-labelledby="local-signal-title">
         <div className="signal-heading">
-          <p className="eyebrow"><span />First live signal</p>
-          <h2 id="local-signal-title">The free local model changed its story.</h2>
-          <p>Same tiny cross-layer task. Same local <code>qwen3.6</code>. Both passed the coarse verifier; reading the answers exposed the useful difference.</p>
+          <p className="eyebrow"><span />The actual result</p>
+          <h2 id="local-signal-title">Forcing more context did not make Codex better.</h2>
+          <p>Same pinned repository. Same cancellation question. Three Codex capability levels, each run native and with Crux FTS. An independent reviewer checked the answers against the code.</p>
         </div>
-        <div className="signal-comparison">
-          <article className="signal-card signal-native">
-            <span><WarningCircle size={18} weight="fill" /> Native · 64,471 prompt tokens</span>
-            <blockquote>“The XML invocation omits the quantity argument — so no stock is actually released at all.”</blockquote>
-            <p>Plausible. Specific. The fixture does not support the zero-release claim.</p>
-          </article>
-          <article className="signal-card signal-enriched">
-            <span><Sparkle size={18} weight="fill" /> Crux preflight · 65,287 prompt tokens</span>
-            <blockquote>“<code>line.nearest_slot -= portion</code> … deducting the portion from the reservation bucket.”</blockquote>
-            <p>A small evidence block connected the declarative rule to its implementation.</p>
-          </article>
+        <div className="ladder" role="table" aria-label="Codex capability ladder results">
+          <div className="ladder-row ladder-head" role="row">
+            <span role="columnheader">Model</span><span role="columnheader">Native</span><span role="columnheader">Crux FTS</span><span role="columnheader">Read</span>
+          </div>
+          <div className="ladder-row" role="row">
+            <strong role="cell">Sol · high</strong><span role="cell">23 tools · 293s</span><span role="cell">30 tools · 451s</span><em role="cell">Tie on rubric. FTS adds valid detail.</em>
+          </div>
+          <div className="ladder-row" role="row">
+            <strong role="cell">Luna · low</strong><span role="cell">8 tools · 65s</span><span role="cell">9 tools · 101s</span><em role="cell">Native wins on citation precision.</em>
+          </div>
+          <div className="ladder-row" role="row">
+            <strong role="cell">Spark · low</strong><span role="cell">80 tools · 136s</span><span role="cell">71 tools · 194s</span><em role="cell">Native wins on correctness.</em>
+          </div>
         </div>
-        <p className="signal-caveat">One toy run, not a benchmark. The fixture omits the service runner, so this is a changed inference—not runtime proof. Timing is invalidated by install/cache effects.</p>
+        <p className="signal-caveat">One task and one run per condition: sane hackathon evidence, not a model leaderboard. Times are agent execution; quality was judged from cited checked-out behavior.</p>
         <div className="frontier-result">
-          <span>Hard-repo frontier check</span>
-          <strong>Both correct. Enriched wins narrowly on completeness—and loses clearly on efficiency.</strong>
-          <p>Independent Terra review: 3/3 each on correctness, cross-layer completeness, and citations. Native: 23 tools / 293s. Crux FTS: 30 tools / 451s.</p>
+          <span>What this changed</span>
+          <strong>Hooks solve delivery. They do not make weak retrieval strong.</strong>
+          <p>The next honest condition is a warmed, exact-revision semantic index. It must return semantic evidence or fail visibly—never silently become FTS.</p>
         </div>
       </section>
 
