@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "crux",
+  "project_id": "1943d91d-7d61-484e-89e0-9b4c8fc78d38"
+}
