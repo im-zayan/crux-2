@@ -2,7 +2,9 @@
 
 Research snapshot: 2026-07-18. Repository sizes, file counts, and line counts below are measurements from shallow clones of the named commit; star counts are only rough indicators of likely benchmark contamination and will drift.
 
-## Recommendation
+> **Superseded candidate study.** This was the first repository screen. The Build Week implementation subsequently selected Vendure and Apache OFBiz so both lanes could answer the same commerce cancellation question. `BENCHMARK_PLAN.md` and `AGENTS.md` are canonical; GoAlert and BlueSeer remain documented alternatives only.
+
+## Original recommendation (superseded)
 
 Use **Target GoAlert** as the well-structured repository and **BlueSeer ERP** as the archaeological repository.
 

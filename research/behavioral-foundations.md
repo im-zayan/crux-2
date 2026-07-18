@@ -46,9 +46,11 @@ Hooks solve a policy problem, not merely a missing platform feature. Both curren
 
 The trade-off is provenance. Hidden enrichment can silently improve behavior, but it can also silently introduce stale, incorrect, or adversarial instructions. Indirect prompt-injection research shows that retrieved/tool-returned text can redirect actions because LLM applications blur data and instructions. AgentDojo finds both benign task failures and nontrivial security failures in agents operating over untrusted tool data. The new Crux should therefore record every injected artifact, label its trust boundary, and offer a visible replay even if the live intervention is ambient. ([Greshake et al., 2023](https://arxiv.org/abs/2302.12173); [Debenedetti et al., 2024](https://arxiv.org/abs/2406.13352))
 
-## Build Week experiment and visual
+## Future controlled experiment and current visual metaphor
 
-Use the same model, prompt, codebase snapshot, seed set, and budget across four conditions:
+The four-condition design below is a future study, not the Build Week acceptance gate. The current sprint uses the lean native-versus-Crux matrix in `BENCHMARK_PLAN.md`; tool-available/mandated controls remain motivating follow-up work.
+
+In a later controlled study, use the same model, prompt, codebase snapshot, seed set, and budget across four conditions:
 
 1. Specialized tool available but unmentioned.
 2. Specialized tool explicitly mandated.
@@ -62,4 +64,3 @@ The funny side-by-side reveal is a synchronized replay. One lane shows the agent
 ## One-sentence positioning
 
 > **Crux meets agents where their policy already goes, then bends the familiar trajectory toward the evidence they would not have chosen to retrieve.**
-

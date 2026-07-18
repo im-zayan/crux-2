@@ -149,3 +149,19 @@ The attribution and verbatim status are part of the record. The quoted performan
 ### Visible consequence
 
 The meta-reveal can show implementation and independent review as separate agent lanes. The same agent that authored a change does not supply the only judgement about it.
+
+## 2026-07-18 - Qualification refused to flatter us
+
+### Codex execution
+
+- Ran the same tiny cancellation fixture through native Codex and Codex with Crux enabled in Harbor.
+- Captured native trajectories, answer artifacts, timings, and seven nonempty Crux interventions.
+- Initially observed a 1.0 versus 0.0 verifier score, then inspected the answers instead of accepting the favorable number.
+
+### Adversarial finding
+
+The native answer was also correct. Its zero came from a brittle phrase check: it cited `send_full_cancellation_notice` without spelling the phrase “full cancellation.” The verifier was corrected to check the implementation symbol.
+
+### Visible consequence
+
+The tiny fixture is now presented as hook qualification, not evidence that Crux improves answer quality. The replay labels its funny divergence as an illustrative hypothesis scene and discloses that Crux added time and context on the easy case. The harder OFBiz run is the actual signal-seeking test.

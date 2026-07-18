@@ -13,9 +13,7 @@ The original Crux prototype already established the central observation:
 - early benchmark harnesses attempted to compare native and enriched behavior;
 - a large proprietary ERP investigation supplied the motivating example of business semantics hidden across misleading fields, reports, XML, database structures, and operational conventions.
 
-The prior repository is retained locally at:
-
-`a local archive outside this public project`
+The prior repository is retained in an untracked local archive outside this public project. Its machine-specific filesystem location is intentionally omitted.
 
 Its notable artifacts include:
 

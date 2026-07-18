@@ -16,7 +16,7 @@ We call this the **capability–policy gap**: possessing or understanding a capa
 
 Crux explores a peculiar intervention. Instead of persuading the agent to choose a better tool, it accepts the habitual action and enriches the result at the tool boundary. The agent greps; Crux infers the likely intent and supplies relevant dependency, structural, or semantic evidence alongside the ordinary result. In earlier experiments, agents often incorporated this evidence without remarking that an intervention had occurred. The subjective effect resembles precognition: the context required for the next reasoning step appears just before the agent realizes it needs it.
 
-The Build Week demo makes this behavior visible. Two agents interrogate the same deliberately misleading legacy system. One receives merely available tools. The other receives invisible, intent-conditioned context enrichment. The audience watches their observable actions, evidence, and conclusions diverge.
+The Build Week demo makes the hypothesis visible through an explicitly illustrative legacy-system scene, then separates that scene from measured runs on pinned public repositories. The measured comparison is native versus Crux within each harness. Tool-available-but-unselected and mandated-tool conditions remain future controls rather than claims supported by the lean run.
 
 ## The observation
 
@@ -281,7 +281,9 @@ The headline claim should concern the effect of the intervention within a harnes
 
 ## Build Week scope
 
-### Must have
+For the current sprint, the canonical scope is the lean eight-run Vendure/OFBiz matrix in `BENCHMARK_PLAN.md`. The synthetic corpus and three-condition design below are retained as a future product/evaluation direction, not current acceptance criteria.
+
+### Future expanded study
 
 1. A small synthetic legacy ERP corpus with three strong semantic traps.
 2. A runner for at least one real coding agent, with a second adapter if time permits.
@@ -290,7 +292,7 @@ The headline claim should concern the effect of the intervention within a harnes
 5. A side-by-side web replay with tool use, evidence, intervention reveals, and final conclusions.
 6. Pre-recorded canonical traces so the live presentation cannot be ruined by latency or variance.
 
-### Nice to have
+### Future nice to have
 
 - a live audience question;
 - the irrelevant-enrichment control;
