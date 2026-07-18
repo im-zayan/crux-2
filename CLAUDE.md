@@ -76,7 +76,7 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 ```bash
 npm install
 npm run build
-python3 -m unittest discover
+python3 -m unittest discover -s tests
 ```
 
 ## Architecture Overview

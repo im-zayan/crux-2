@@ -256,6 +256,44 @@ class EventWriter:
             event.pop("_emissionOrder", None)
 
 
+@dataclass
+class ToolBoundary:
+    call_id: str
+    at: Any
+    normalized_arguments: str
+    matched: bool = False
+
+
+def _normalized_command(value: Any) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        value = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    value = re.sub(r"\\+[nrt]", " ", value).replace('\\"', '"')
+    # Token normalization makes an exact shell command embedded in a Codex
+    # exec wrapper comparable with the command received by PreToolUse.
+    return " ".join(re.findall(r"[a-z0-9_./*!?=|&:+-]+", value.lower()))
+
+
+def _hook_command(record: dict[str, Any]) -> str:
+    tool_input = record.get("tool_input") if isinstance(record.get("tool_input"), dict) else {}
+    return str(tool_input.get("command") or tool_input.get("cmd") or record.get("intent_proxy") or "")
+
+
+def _match_boundary(record: dict[str, Any], boundaries: list[ToolBoundary]) -> ToolBoundary | None:
+    needle = _normalized_command(_hook_command(record))
+    if not needle:
+        return None
+    for boundary in boundaries:
+        if boundary.matched:
+            continue
+        haystack = boundary.normalized_arguments
+        if needle == haystack or needle in haystack or haystack in needle:
+            boundary.matched = True
+            return boundary
+    return None
+
+
 def _extract_citations(writer: EventWriter, text: str, *, at: Any, raw_ref: str) -> None:
     seen: set[tuple[str, str]] = set()
     for match in CITATION.finditer(text):
@@ -284,7 +322,11 @@ def _public_task_prompt(text: Any) -> str:
 
 
 def _atif_events(
-    writer: EventWriter, trajectory: dict[str, Any], *, final_holder: list[str]
+    writer: EventWriter,
+    trajectory: dict[str, Any],
+    *,
+    final_holder: list[str],
+    boundaries: list[ToolBoundary],
 ) -> None:
     steps = trajectory.get("steps")
     if not isinstance(steps, list):
@@ -333,11 +375,13 @@ def _atif_events(
                 continue
             call_id = str(call.get("tool_call_id") or f"{step.get('step_id', 'step')}-{index}")
             tool_name = str(call.get("function_name") or "unknown")
+            raw_arguments = call.get("arguments") or {}
+            boundaries.append(ToolBoundary(call_id, timestamp, _normalized_command(raw_arguments)))
             writer.emit(
                 "tool.called",
                 {
                     "tool": tool_name,
-                    "arguments": _public_value(call.get("arguments") or {}, limit=MAX_TOOL_ARGUMENTS),
+                    "arguments": _public_value(raw_arguments, limit=MAX_TOOL_ARGUMENTS),
                     "callId": call_id,
                 },
                 at=timestamp,
@@ -361,7 +405,13 @@ def _atif_events(
                 )
 
 
-def _raw_stream_events(writer: EventWriter, stdout_path: Path, *, final_holder: list[str]) -> None:
+def _raw_stream_events(
+    writer: EventWriter,
+    stdout_path: Path,
+    *,
+    final_holder: list[str],
+    boundaries: list[ToolBoundary],
+) -> None:
     """Best-effort support for Codex/Claude JSON streams in the raw-run contract."""
     for line_number, record in enumerate(_read_json_lines(stdout_path), start=1):
         raw_ref = f"stdout.jsonl:{line_number}"
@@ -380,6 +430,7 @@ def _raw_stream_events(writer: EventWriter, stdout_path: Path, *, final_holder: 
             call_id = str(item.get("call_id") or item.get("id") or line_number)
             tool = str(item.get("name") or item.get("tool_name") or "exec")
             arguments = item.get("arguments") or {"command": item.get("command")}
+            boundaries.append(ToolBoundary(call_id, timestamp, _normalized_command(arguments)))
             writer.emit(
                 "tool.called",
                 {"tool": tool, "arguments": _public_value(arguments, limit=MAX_TOOL_ARGUMENTS), "callId": call_id},
@@ -398,8 +449,15 @@ def _raw_stream_events(writer: EventWriter, stdout_path: Path, *, final_holder: 
                 )
 
 
-def _hook_events(writer: EventWriter, hook_path: Path, excerpts_dir: Path) -> None:
+def _hook_events(
+    writer: EventWriter,
+    hook_path: Path,
+    excerpts_dir: Path,
+    *,
+    boundaries: list[ToolBoundary],
+) -> None:
     for line_number, record in enumerate(_read_json_lines(hook_path), start=1):
+        boundary = _match_boundary(record, boundaries)
         evidence = record.get("evidence") if isinstance(record.get("evidence"), list) else []
         leads: list[dict[str, Any]] = []
         for item in evidence[:7]:
@@ -420,20 +478,23 @@ def _hook_events(writer: EventWriter, hook_path: Path, excerpts_dir: Path) -> No
         writer.emit(
             "crux.intervened",
             {
+                "callId": boundary.call_id if boundary else None,
+                "matchStatus": "matched" if boundary else "unmatched",
+                "matchMethod": "normalized-command" if boundary else None,
                 "trigger": _bounded_text(record.get("tool_name"), 120),
                 "intent": _bounded_text(record.get("intent_proxy"), 280),
                 "evidence": leads,
                 "insertedChars": len(context),
             },
-            at=record.get("timestamp"),
+            at=boundary.at if boundary else record.get("timestamp"),
             source="crux-hook",
             raw_ref=f"hooks.jsonl:{line_number}",
         )
         for lead in leads:
             writer.emit(
                 "evidence.observed",
-                {**lead, "origin": "crux"},
-                at=record.get("timestamp"),
+                {**lead, "origin": "crux", "callId": boundary.call_id if boundary else None},
+                at=boundary.at if boundary else record.get("timestamp"),
                 source="crux-hook",
                 raw_ref=f"hooks.jsonl:{line_number}",
             )
@@ -447,7 +508,19 @@ def _find_hook_log(source: Path) -> Path | None:
     return next((candidate for candidate in candidates if candidate.is_file()), None)
 
 
-def normalize(source: Path, output: Path, *, run_id: str | None = None, append: bool = False) -> Path:
+def normalize(
+    source: Path,
+    output: Path,
+    *,
+    run_id: str | None = None,
+    append: bool = False,
+    replace: bool = False,
+    repository: str | None = None,
+    repository_pin: str | None = None,
+    repository_label: str | None = None,
+    task_label: str | None = None,
+    public_label: str | None = None,
+) -> Path:
     """Write one self-contained sanitized replay bundle and return its run directory."""
     source = source.resolve()
     output = output.resolve()
@@ -460,10 +533,15 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None, append: 
 
     run_dir = output / "runs" / selected_run_id
     excerpts_dir = output / "excerpts"
+    experiment_path = output / "experiment.json"
+    if append and replace:
+        raise ValueError("append and replace are mutually exclusive")
     if run_dir.exists():
-        if append:
-            raise FileExistsError(f"run already exists in append mode: {selected_run_id}")
+        if not replace:
+            raise FileExistsError(f"run already exists: {selected_run_id}; choose a unique run ID or use --replace")
         shutil.rmtree(run_dir)
+    elif experiment_path.exists() and not append:
+        raise FileExistsError("experiment already exists; use --append with a unique run ID")
     run_dir.mkdir(parents=True, exist_ok=True)
     excerpts_dir.mkdir(parents=True, exist_ok=True)
 
@@ -475,12 +553,26 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None, append: 
     writer = EventWriter(selected_run_id, origin, [])
     task_config = config.get("task") if isinstance(config.get("task"), dict) else {}
     task_name = result.get("task_name") or task_config.get("path") or config.get("task_name")
+    task_hash = result.get("task_checksum") or config.get("task_hash")
+    task_version = config.get("task_version") or task_config.get("version")
+    repository_url = repository or config.get("repository") or config.get("repository_url")
+    pin = repository_pin or config.get("repository_pin") or config.get("commit")
+    repo_label = repository_label or config.get("repository_label") or repository_url
+    chosen_task_label = task_label or config.get("task_label") or task_name
+    chosen_public_label = public_label or config.get("public_label") or f"{metadata['agent']} ({metadata['condition']})"
+    agent_config = config.get("agent") if isinstance(config.get("agent"), dict) else {}
+    agent_kwargs = agent_config.get("kwargs") if isinstance(agent_config.get("kwargs"), dict) else {}
     writer.emit(
         "run.started",
         {
             **metadata,
             "task": _bounded_text(task_name, 240),
-            "taskHash": _bounded_text(result.get("task_checksum") or config.get("task_hash"), 128),
+            "taskHash": _bounded_text(task_hash, 128),
+            "taskVersion": _bounded_text(task_version, 80),
+            "repository": _bounded_text(repository_url, 300),
+            "repositoryPin": _bounded_text(pin, 128),
+            "clockOrigin": origin.isoformat() if origin else None,
+            "reasoningEffort": _bounded_text(agent_kwargs.get("reasoning_effort"), 40),
         },
         at=origin.isoformat() if origin else None,
         source="harbor" if is_harbor else "raw-run",
@@ -496,16 +588,17 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None, append: 
         )
 
     final_holder: list[str] = []
+    boundaries: list[ToolBoundary] = []
     trajectory = _read_json(source / "agent" / "trajectory.json")
     if trajectory:
-        _atif_events(writer, trajectory, final_holder=final_holder)
+        _atif_events(writer, trajectory, final_holder=final_holder, boundaries=boundaries)
     else:
         raw_stream = source / "stdout.jsonl"
         if raw_stream.is_file():
-            _raw_stream_events(writer, raw_stream, final_holder=final_holder)
+            _raw_stream_events(writer, raw_stream, final_holder=final_holder, boundaries=boundaries)
 
     if hook_path:
-        _hook_events(writer, hook_path, excerpts_dir)
+        _hook_events(writer, hook_path, excerpts_dir, boundaries=boundaries)
 
     status = _status(result)
     duration_ms = _duration_ms(result)
@@ -565,16 +658,51 @@ def normalize(source: Path, output: Path, *, run_id: str | None = None, append: 
     (run_dir / "final.md").write_text(final_document, encoding="utf-8")
     (run_dir / "score.json").write_text(json.dumps(score, indent=2) + "\n", encoding="utf-8")
 
-    experiment_path = output / "experiment.json"
     existing = _read_json(experiment_path)
     existing_runs = existing.get("runs") if isinstance(existing.get("runs"), list) else []
-    run_entry = {"runId": selected_run_id, "label": f"{metadata['agent']} ({metadata['condition']})"}
+    repository_id = hashlib.sha256(f"{repository_url or ''}\0{pin or ''}".encode()).hexdigest()[:12]
+    task_id = hashlib.sha256(f"{task_name or ''}\0{task_hash or ''}".encode()).hexdigest()[:12]
+    run_entry = {
+        "runId": selected_run_id,
+        "label": _bounded_text(chosen_public_label, 160),
+        "repositoryId": repository_id,
+        "taskId": task_id,
+    }
     runs = [item for item in existing_runs if isinstance(item, dict) and item.get("runId") != selected_run_id]
     runs.append(run_entry)
     existing_order = existing.get("presentationOrder") if isinstance(existing.get("presentationOrder"), list) else []
     presentation_order = [item for item in existing_order if isinstance(item, str) and item != selected_run_id]
     presentation_order.append(selected_run_id)
-    experiment = {"schema": "crux.replay.v1", "runs": runs, "presentationOrder": presentation_order}
+    existing_repositories = existing.get("repositories") if isinstance(existing.get("repositories"), list) else []
+    repositories = [
+        item for item in existing_repositories if isinstance(item, dict) and item.get("id") != repository_id
+    ]
+    repositories.append(
+        {
+            "id": repository_id,
+            "url": _bounded_text(repository_url, 300),
+            "pin": _bounded_text(pin, 128),
+            "label": _bounded_text(repo_label, 160),
+        }
+    )
+    existing_tasks = existing.get("tasks") if isinstance(existing.get("tasks"), list) else []
+    tasks = [item for item in existing_tasks if isinstance(item, dict) and item.get("id") != task_id]
+    tasks.append(
+        {
+            "id": task_id,
+            "name": _bounded_text(task_name, 240),
+            "label": _bounded_text(chosen_task_label, 160),
+            "hash": _bounded_text(task_hash, 128),
+            "version": _bounded_text(task_version, 80),
+        }
+    )
+    experiment = {
+        "schema": "crux.replay.v1",
+        "repositories": repositories,
+        "tasks": tasks,
+        "runs": runs,
+        "presentationOrder": presentation_order,
+    }
     experiment_path.write_text(json.dumps(experiment, indent=2) + "\n", encoding="utf-8")
     return run_dir
 
@@ -585,8 +713,25 @@ def main() -> None:
     parser.add_argument("output", type=Path, help="Replay bundle directory to create or extend")
     parser.add_argument("--run-id", help="Public stable run identifier (defaults to the source trial name)")
     parser.add_argument("--append", action="store_true", help="Add a run and refuse to replace an existing run ID")
+    parser.add_argument("--replace", action="store_true", help="Explicitly replace an existing run ID")
+    parser.add_argument("--repository", help="Public repository URL or stable identifier")
+    parser.add_argument("--repository-pin", help="Exact public repository commit")
+    parser.add_argument("--repository-label", help="Public repository label")
+    parser.add_argument("--task-label", help="Public task label")
+    parser.add_argument("--public-label", help="Public run label")
     args = parser.parse_args()
-    run_dir = normalize(args.source, args.output, run_id=args.run_id, append=args.append)
+    run_dir = normalize(
+        args.source,
+        args.output,
+        run_id=args.run_id,
+        append=args.append,
+        replace=args.replace,
+        repository=args.repository,
+        repository_pin=args.repository_pin,
+        repository_label=args.repository_label,
+        task_label=args.task_label,
+        public_label=args.public_label,
+    )
     print(run_dir)
 
 

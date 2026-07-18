@@ -24,9 +24,12 @@ class NormalizeTests(unittest.TestCase):
         exit_code: int = 0,
         stdout: list[dict] | None = None,
         hooks: list[dict] | None = None,
+        manifest: dict | None = None,
     ) -> Path:
         root.mkdir()
-        (root / "manifest.json").write_text(json.dumps({"agent": agent, "model": "demo"}))
+        (root / "manifest.json").write_text(
+            json.dumps({"agent": agent, "model": "demo", **(manifest or {})})
+        )
         (root / "process.json").write_text(
             json.dumps(
                 {
@@ -110,7 +113,7 @@ class NormalizeTests(unittest.TestCase):
             self.assertEqual((run_dir / "final.md").read_text(), "No final answer captured.\n")
             self.assertTrue((run_dir / "score.json").is_file())
 
-    def test_native_and_hook_events_are_merged_by_timestamp(self) -> None:
+    def test_hook_is_correlated_to_call_and_forced_inside_its_boundary(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             source = self.make_raw(
                 Path(temp) / "raw",
@@ -124,14 +127,23 @@ class NormalizeTests(unittest.TestCase):
                     {
                         "type": "command_execution",
                         "timestamp": "2026-07-18T12:00:03Z",
-                        "item": {"id": "c2", "command": "rg payment", "aggregated_output": "two"},
+                        "item": {
+                            "id": "c2",
+                            "arguments": {
+                                "input": "const r = exec({cmd: \"rg payment\\nrg history\"});"
+                            },
+                            "aggregated_output": "two",
+                        },
                     },
                 ],
                 hooks=[
                     {
-                        "timestamp": "2026-07-18T12:00:02Z",
+                        # Deliberate clock skew: matching identity, not this
+                        # timestamp, must anchor the intervention to c2.
+                        "timestamp": "2026-07-18T12:00:20Z",
                         "tool_name": "Bash",
-                        "intent_proxy": "cancel allocation",
+                        "tool_input": {"command": "rg payment\nrg history"},
+                        "intent_proxy": "rg payment\nrg history",
                         "context": "lead",
                         "evidence": [
                             {"path": "config/service_rules.xml", "line": 2, "snippet": "release reservation"}
@@ -143,17 +155,51 @@ class NormalizeTests(unittest.TestCase):
             events = self.read_events(normalize(source, output, run_id="raw-on"))
             event_types = [event["type"] for event in events]
 
-            first_call = next(i for i, event in enumerate(events) if event["type"] == "tool.called")
             intervention = event_types.index("crux.intervened")
-            second_call = next(
+            matched = events[intervention]["payload"]
+            self.assertEqual(matched["callId"], "c2")
+            self.assertEqual(matched["matchStatus"], "matched")
+            second_called = next(
                 i for i, event in enumerate(events) if event["type"] == "tool.called" and event["payload"]["callId"] == "c2"
             )
-            self.assertLess(first_call, intervention)
-            self.assertLess(intervention, second_call)
+            second_returned = next(
+                i for i, event in enumerate(events) if event["type"] == "tool.returned" and event["payload"]["callId"] == "c2"
+            )
+            self.assertLess(second_called, intervention)
+            self.assertLess(intervention, second_returned)
+            self.assertEqual(events[second_called]["atMs"], events[intervention]["atMs"])
             self.assertEqual([event["seq"] for event in events], list(range(1, len(events) + 1)))
             self.assertEqual([event["atMs"] for event in events], sorted(event["atMs"] for event in events))
             excerpt = next((output / "excerpts").glob("*.txt"))
             self.assertEqual(excerpt.read_text(), "release reservation\n")
+
+    def test_unmatched_hook_is_explicit_and_never_inherits_a_call_id(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(
+                root / "raw",
+                agent="codex-crux",
+                stdout=[
+                    {
+                        "type": "command_execution",
+                        "timestamp": "2026-07-18T12:00:01Z",
+                        "item": {"id": "c1", "command": "rg orders", "aggregated_output": "one"},
+                    }
+                ],
+                hooks=[
+                    {
+                        "timestamp": "2026-07-18T12:00:02Z",
+                        "tool_name": "Bash",
+                        "tool_input": {"command": "python unrelated.py"},
+                        "context": "lead",
+                    }
+                ],
+            )
+            events = self.read_events(normalize(source, root / "bundle", run_id="unmatched"))
+            intervention = next(event for event in events if event["type"] == "crux.intervened")
+
+            self.assertIsNone(intervention["payload"]["callId"])
+            self.assertEqual(intervention["payload"]["matchStatus"], "unmatched")
 
     def test_checked_in_success_fixture_has_interventions_mid_trace(self) -> None:
         run_dir = SUCCESS_FIXTURE / "runs/qualification-codex-crux-success"
@@ -166,7 +212,7 @@ class NormalizeTests(unittest.TestCase):
         self.assertLess(events[first_intervention]["atMs"], events[-1]["atMs"])
         self.assertEqual([event["atMs"] for event in events], sorted(event["atMs"] for event in events))
 
-    def test_append_builds_one_experiment_without_overwriting_first_run(self) -> None:
+    def test_append_is_explicit_and_collisions_never_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             output = root / "bundle"
@@ -174,6 +220,9 @@ class NormalizeTests(unittest.TestCase):
             second = self.make_raw(root / "crux", agent="codex-crux")
             normalize(first, output, run_id="native")
             first_manifest = (output / "runs/native/manifest.json").read_text()
+            with self.assertRaises(FileExistsError):
+                normalize(second, output, run_id="crux")
+            self.assertFalse((output / "runs/crux").exists())
             normalize(second, output, run_id="crux", append=True)
             experiment = json.loads((output / "experiment.json").read_text())
 
@@ -182,6 +231,38 @@ class NormalizeTests(unittest.TestCase):
             self.assertEqual((output / "runs/native/manifest.json").read_text(), first_manifest)
             with self.assertRaises(FileExistsError):
                 normalize(second, output, run_id="crux", append=True)
+
+    def test_experiment_and_run_started_preserve_public_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = self.make_raw(
+                root / "raw",
+                manifest={
+                    "repository": "https://github.com/example/commerce",
+                    "repository_pin": "abc123",
+                    "repository_label": "Archaeological commerce",
+                    "task_name": "cancel-semantics",
+                    "task_hash": "task-sha",
+                    "task_version": "v1",
+                    "public_label": "Codex + Crux",
+                },
+            )
+            output = root / "bundle"
+            run_dir = normalize(source, output, run_id="provenance")
+            started = self.read_events(run_dir)[0]["payload"]
+            experiment = json.loads((output / "experiment.json").read_text())
+
+            self.assertEqual(started["repository"], "https://github.com/example/commerce")
+            self.assertEqual(started["repositoryPin"], "abc123")
+            self.assertEqual(started["task"], "cancel-semantics")
+            self.assertEqual(started["taskHash"], "task-sha")
+            self.assertEqual(started["taskVersion"], "v1")
+            self.assertIn("clockOrigin", started)
+            self.assertEqual(experiment["runs"][0]["label"], "Codex + Crux")
+            self.assertEqual(experiment["presentationOrder"], ["provenance"])
+            self.assertEqual(experiment["repositories"][0]["pin"], "abc123")
+            self.assertEqual(experiment["repositories"][0]["label"], "Archaeological commerce")
+            self.assertEqual(experiment["tasks"][0]["hash"], "task-sha")
 
     def test_secrets_envelopes_and_internal_ids_are_scrubbed(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
