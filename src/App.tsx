@@ -157,6 +157,11 @@ function App() {
           </article>
         </div>
         <p className="signal-caveat">One toy run, not a benchmark. Observed time was 78s vs 59s, but install/cache effects make that comparison invalid.</p>
+        <div className="frontier-result">
+          <span>Hard-repo frontier check</span>
+          <strong>Both correct. Enriched wins narrowly on completeness—and loses clearly on efficiency.</strong>
+          <p>Independent Terra review: 3/3 each on correctness, cross-layer completeness, and citations. Native: 23 tools / 293s. Crux FTS: 30 tools / 451s.</p>
+        </div>
       </section>
 
       <section className="replay" aria-label="Side-by-side agent replay">
