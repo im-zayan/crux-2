@@ -162,7 +162,7 @@ function App() {
         <div className="frontier-result">
           <span>The semantic pair</span>
           <strong>Better coverage. Still imperfect.</strong>
-          <p>Terra-high preferred the semantic answer because it found the direct cancellation orchestrator native missed, while also flagging one unsupported explanation. The run used 41 tools / 161.7s versus native at 51 / 166.3s; one pair is not causal proof.</p>
+          <p>Terra-high preferred the semantic answer because it found the direct cancellation orchestrator native missed, while also flagging one imprecise mechanism description. The run used 41 tools / 161.7s versus native at 51 / 166.3s; one pair is not causal proof.</p>
         </div>
       </section>
 
@@ -217,7 +217,7 @@ function App() {
             <code>CheckOutHelper.java:L1261 → OrderChangeHelper.java:L116–136</code>
           </article>
         </div>
-        <p className="verdict-caveat">Independent evidence review found the fossil; we reproduced the checks locally. The semantic answer still contained one unsupported explanation. Better path selection here, not magic.</p>
+        <p className="verdict-caveat">Independent evidence review found the fossil; we reproduced the checks locally. The semantic answer still contained one imprecise mechanism description. Better path selection here, not magic.</p>
       </section>
 
       <section className="reading" aria-labelledby="reading-title">

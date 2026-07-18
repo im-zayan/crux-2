@@ -43,7 +43,7 @@ export const lanes: Record<Lane, { label: string; note: string; events: ReplayEv
         ],
       },
       { at: '00:27', kind: 'result', title: 'Parallelism survives', detail: 'The bridge queues Luna\'s parallel greps. All 14 eligible searches receive evidence; none silently falls back to FTS.' },
-      { at: '02:18', kind: 'claim', title: 'Cross-layer chain assembled', detail: 'The agent follows 41 supplied leads through Java, XML, Groovy, and MiniLang, then cites checked-out behavior.' },
+      { at: '02:18', kind: 'claim', title: 'Cross-layer chain assembled', detail: 'The agent receives 41 supplied leads across Java, XML, Groovy, and MiniLang, then cites checked-out behavior.' },
       { at: '02:42', kind: 'answer', title: 'Semantic answer completed', detail: '41 tool calls in 161.7 seconds. Curated summary; observed difference only; an independent judge decides answer quality.' },
     ],
   },

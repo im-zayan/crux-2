@@ -325,8 +325,21 @@ Two completed FTS-labelled captures were rejected as uplift evidence because the
 
 The harness was then adapted to Luna's actual behavior: a 20-second bridge queue and 30-second client budget, both above the measured warm query latency. The rerun completed with 14/14 eligible greps enriched, 41 ChunkHound leads, source `chunkhound-host`, and no fallback or retrieval errors. It used 41 tools in 161.7 seconds; the native run used 51 tools in 166.3 seconds. That is a single observed pair, not a causal speed claim. A fresh Terra-high agent was assigned to judge answer quality against the pinned checkout so the builder would not grade its own work.
 
-The independent judge preferred the semantic answer on coverage because it found the direct `OrderChangeHelper.cancelOrder` orchestration that native omitted. Both answers were mostly correct and well cited. The judge also rejected one semantic explanation about a second reservation cancellation as unsupported and asked for more careful payment wording. The result is therefore “better coverage, still imperfect,” not a clean correctness win or a benchmark claim.
+The independent judge preferred the semantic answer on coverage because it found the direct `OrderChangeHelper.cancelOrder` orchestration that native omitted. Both answers were mostly correct and well cited. It initially rejected an explanation about a second reservation cancellation as unsupported; the later repository-verified Fable review confirmed the behavior and narrowed the issue to imprecise mechanism wording. The result is therefore “better coverage, still imperfect,” not a clean correctness win or a benchmark claim.
 
 The final independent code/spec review found two presentation-contract problems. The UI called its six selected moments a full recorded replay even though it did not render all 14 insertions, and the README's rerun command omitted the target checkout and revision. We chose the deadline-sized fixes: relabel the visual as a curated trace-backed summary, and make the OpenCode runner require and verify an explicit checkout revision while refusing to overwrite a capture.
+
+## 2026-07-18 - A different vendor grades the whole day
+
+A post-hoc external review by Claude Fable 5 was commissioned at the end of the sprint and recorded in `reviews/fable-meta-review/digest.md`. The sanitized digest and its checksummed ground-truth bundle passed the normal scanner and provenance gates before promotion. Its label is deliberately modest: commissioned, not blinded, with the reviewer's own mid-day side-channel involvement disclosed inside the document.
+
+What it added that no in-day layer produced:
+
+- It fetched the pinned OFBiz revision and verified the decisive answer-pair disagreements against ground truth, with checksummed receipt files. The native answer's full-cancellation story anchors on a file no engine loads; the semantic answer found the live entry point. Both findings reduce to commands a skeptic can rerun.
+- It reviewed the reviewers: the Terra answer judge was directionally correct but made one repo-refutable rejection. Judging layers should be blinded by default and spot-checked against the checkout.
+- It quantified the human steering from deduplicated session logs (~51 messages, ~10 KB, one every 3-4 minutes against ~900 tool calls) and priced the day's own capability-policy-gap reenactment: roughly a quarter of all steering was spent reversing one hand-rolled-seam decision.
+- Overall meta-grade: 84/100, with process integrity (91) as the strongest dimension - the review gate that failed its own first commit, the rejected captures kept under explicit names, and the unflattering results left in the shipped artifact.
+
+The builder did not grade the builder; neither did the builder's vendor.
 
 Then an independent evidence review found the actual stage beat. The native answer confidently anchored its full-cancellation explanation on `orderProcessXPDL.xml`; mechanical checks at the pinned SHA found no references outside the file, no registered XPDL/workflow engine, and a commented-out local DTD mapping. The Crux intervention's first relevant lead was `OrderChangeHelper.java:L118`, the live path called by `CheckOutHelper`. The demo therefore leads with those receipts, not a numeric model score: “in this run, native confidently documented a fossil.” The reviewer is provenance; the checkout is the authority.

@@ -60,7 +60,7 @@ The current show pair is summarized in
 `demo/fixtures/opencode-ofbiz-semantic-pair.json`: Luna Fast native used 51
 tools in 166.3s; semantic-fast used 41 tools in 161.7s, with 14/14 eligible
 greps enriched and no retrieval errors or fallback. An independent Terra-high
-judge preferred the semantic answer's coverage while flagging one unsupported
+judge preferred the semantic answer's coverage while flagging one imprecise mechanism
 explanation. One pair is not a causal benchmark.
 
 The strongest difference is mechanically checkable offline: native anchored its

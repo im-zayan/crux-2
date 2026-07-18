@@ -1,0 +1,18 @@
+# Ground-truth receipts manifest
+
+Source: https://github.com/apache/ofbiz-framework at commit 2bc6eefafc91857d2de72c968e1b197790f5451d
+Fetched: 2026-07-18 via raw.githubusercontent.com, one file per cited path.
+Local filename = repo path with '/' replaced by '_'.
+
+| sha256 | file |
+|---|---|
+| a2520fd89946215956c99ccbe929d59c592211a95a6c8dc532654375009e29f8 | applications_accounting_src_main_java_org_apache_ofbiz_accounting_payment_PaymentGatewayServices.java |
+| ad6be0c9c7f6d58dac59aa189972096b3ae06155b99f2dbc514bc3527d603c79 | applications_datamodel_data_seed_OrderSeedData.xml |
+| f2ab886b766185ceeaae52c0124d90c3bf2caa2cab45afbba3c8ece5f7d4a976 | applications_datamodel_entitydef_order-entitymodel.xml |
+| 15f88f56a37e54fff3741a2231f7388c2508775c2174cf9c3b546fbc6aea5125 | applications_order_servicedef_orderProcessXPDL.xml |
+| cb998a98679a6a673714ccef700a764250b501fc9c01af898275a04366a585de | applications_order_servicedef_secas.xml |
+| 04fa715aadb32cd6a56d3de00e290b622555f3d1226aeb16000b7552ef0669d5 | applications_order_servicedef_services.xml |
+| 7d5ecca1ea3074e059cfd984c1c56cb987b034650cb4ce8040da342b5eeb5b2e | applications_order_src_main_groovy_org_apache_ofbiz_order_order_OrderServicesScript.groovy |
+| 88572584ee65465b7a1675ae67a2561c5ae89621f81af7c47b94f4b1e5082cad | applications_order_src_main_java_org_apache_ofbiz_order_order_OrderChangeHelper.java |
+| 0a8fd517ac216772a934530664410e3d7c3ff801f6667c4e364f88c47b9e2c93 | applications_order_src_main_java_org_apache_ofbiz_order_order_OrderServices.java |
+| ed03186727c41954fc6c20aa006ba308c85ebf07d0ff3eadf6957c09fa3d9cbe | applications_product_minilang_product_inventory_InventoryReserveServices.xml |

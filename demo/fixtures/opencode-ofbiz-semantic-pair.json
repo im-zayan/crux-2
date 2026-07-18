@@ -41,7 +41,7 @@
   "independentJudge": {
     "model": "gpt-5.6-terra",
     "reasoningEffort": "high",
-    "verdict": "semantic wins on coverage; both mostly correct; semantic still contains one unsupported explanation",
+    "verdict": "semantic wins on coverage; both mostly correct; semantic still contains one imprecise mechanism description",
     "causalUpliftClaimed": false
   },
   "rejectedCaptures": [
