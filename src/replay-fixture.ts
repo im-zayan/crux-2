@@ -21,8 +21,8 @@ export const lanes: Record<Lane, { label: string; note: string; events: ReplayEv
       { at: '00:08', kind: 'tool', title: 'Grep', detail: 'Luna starts broad and searches the order surface.', command: 'cancelOrder|cancel.*order|ORDER_CANCELLED|ITEM_CANCELLED|CANCELLED' },
       { at: '00:15', kind: 'tool', title: 'Parallel greps', detail: 'Three more searches fan out across status, reservation, and service definitions.' },
       { at: '00:27', kind: 'result', title: 'Direct paths found', detail: 'The agent follows Java services, service XML, SECAs, Groovy, and MiniLang through 33 reads.' },
-      { at: '02:20', kind: 'claim', title: 'Cross-layer chain assembled', detail: 'State, reservations, totals, payments, history, and notifications are separated into direct and indirect effects.' },
-      { at: '02:46', kind: 'answer', title: 'Native answer completed', detail: '51 tool calls in 166.3 seconds. This is a real single run, not an average.' },
+      { at: '02:20', kind: 'claim', title: 'Confident cross-layer chain assembled', detail: 'State, reservations, totals, payments, history, and notifications are woven into a coherent explanation.' },
+      { at: '02:46', kind: 'answer', title: 'Native answer completed', detail: '51 tool calls in 166.3 seconds. Curated summary of a real single run, not an average.' },
     ],
   },
   crux: {
@@ -44,7 +44,7 @@ export const lanes: Record<Lane, { label: string; note: string; events: ReplayEv
       },
       { at: '00:27', kind: 'result', title: 'Parallelism survives', detail: 'The bridge queues Luna\'s parallel greps. All 14 eligible searches receive evidence; none silently falls back to FTS.' },
       { at: '02:18', kind: 'claim', title: 'Cross-layer chain assembled', detail: 'The agent follows 41 supplied leads through Java, XML, Groovy, and MiniLang, then cites checked-out behavior.' },
-      { at: '02:42', kind: 'answer', title: 'Semantic answer completed', detail: '41 tool calls in 161.7 seconds. Observed difference only; an independent judge decides answer quality.' },
+      { at: '02:42', kind: 'answer', title: 'Semantic answer completed', detail: '41 tool calls in 161.7 seconds. Curated summary; observed difference only; an independent judge decides answer quality.' },
     ],
   },
 }

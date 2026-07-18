@@ -2,9 +2,10 @@
 /** Run one isolated OpenCode condition and save its typed session capture. */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { execFileSync } from "node:child_process"
 import path from "node:path"
 import process from "node:process"
-import { createOpencode } from "@opencode-ai/sdk"
+import { createOpencode, createOpencodeClient } from "@opencode-ai/sdk"
 
 function args(argv) {
   const parsed = {}
@@ -21,8 +22,16 @@ const condition = options.condition
 if (!new Set(["native", "crux"]).has(condition)) {
   throw new Error("--condition must be native or crux")
 }
-if (!options.prompt || !options.output) {
-  throw new Error("--prompt and --output are required")
+if (!options.prompt || !options.output || !options.directory || !options.revision) {
+  throw new Error("--prompt, --output, --directory, and --revision are required")
+}
+
+const directory = path.resolve(options.directory)
+const actualRevision = execFileSync("git", ["-C", directory, "rev-parse", "HEAD"], {
+  encoding: "utf8",
+}).trim()
+if (actualRevision !== options.revision) {
+  throw new Error(`Checkout revision mismatch: expected ${options.revision}, got ${actualRevision}`)
 }
 
 const model = options.model || "openai/gpt-5.6-luna-fast"
@@ -47,15 +56,16 @@ const opencode = await createOpencode({
     },
   },
 })
+const client = createOpencodeClient({ baseUrl: opencode.server.url, directory })
 
 try {
-  const created = await opencode.client.session.create({
+  const created = await client.session.create({
     body: { title: options.title || `Crux ${condition}` },
   })
   const session = created.data ?? created
   if (!session.id) throw new Error(`Session creation failed: ${JSON.stringify(created.error)}`)
 
-  const response = await opencode.client.session.prompt({
+  const response = await client.session.prompt({
     path: { id: session.id },
     body: {
       agent: "build",
@@ -65,7 +75,7 @@ try {
   })
   if (response.error) throw new Error(`Prompt failed: ${JSON.stringify(response.error)}`)
 
-  const captured = await opencode.client.session.messages({ path: { id: session.id } })
+  const captured = await client.session.messages({ path: { id: session.id } })
   if (captured.error) throw new Error(`Capture failed: ${JSON.stringify(captured.error)}`)
   const output = path.resolve(options.output)
   await mkdir(path.dirname(output), { recursive: true })
@@ -76,6 +86,8 @@ try {
         schema: "crux.opencode.raw.v1",
         condition,
         model,
+        directory: "<pinned-checkout>",
+        revision: actualRevision,
         startedAt,
         durationMs: Math.round(performance.now() - started),
         session,
@@ -84,6 +96,7 @@ try {
       null,
       2,
     )}\n`,
+    { flag: "wx" },
   )
   console.log(`${condition} ${model} -> ${output}`)
 } finally {

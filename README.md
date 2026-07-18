@@ -7,7 +7,7 @@ the familiar tool boundary.
 
 This Build Week repo contains:
 
-- a funny, interactive side-by-side replay of one recorded OpenCode pair;
+- a funny, interactive, curated summary of one recorded OpenCode pair;
 - a real matched Harbor run on a pinned large public codebase;
 - a local Qwen/Ollama comparison that tests whether evidence changes a weaker
   model's cross-layer reading;
@@ -23,7 +23,8 @@ npm install
 npm run dev
 ```
 
-Open the printed local URL, play the replay, then reveal the build log.
+Open the printed local URL, play the six-moment summary, inspect the fossil
+receipt, then reveal the build log.
 
 ## Verify it
 
@@ -38,12 +39,16 @@ Run an isolated OpenCode condition with:
 ```bash
 npm run bench:opencode -- \
   --condition native \
+  --directory /path/to/ofbiz-framework \
+  --revision 2bc6eefafc91857d2de72c968e1b197790f5451d \
   --prompt bench/prompts/ofbiz-cancel.md \
   --output runs/opencode/example.json
 ```
 
 Set `--condition crux` to enable the project-local boundary plugin. Each run
-starts its own server and saves the SDK's typed session capture.
+starts its own server, verifies the checkout revision, and refuses to overwrite
+an existing typed session capture. A Crux run additionally needs the documented
+`.opencode/plugins/crux.js` overlay and retrieval environment from `HARNESS.md`.
 
 The matched OFBiz artifacts live in `demo/fixtures/ofbiz-codex-pair/`. Both
 5.6 Sol answers were independently scored correct and citation-supported. The
@@ -57,6 +62,11 @@ tools in 166.3s; semantic-fast used 41 tools in 161.7s, with 14/14 eligible
 greps enriched and no retrieval errors or fallback. An independent Terra-high
 judge preferred the semantic answer's coverage while flagging one unsupported
 explanation. One pair is not a causal benchmark.
+
+The strongest difference is mechanically checkable offline: native anchored its
+full-cancellation story on an unreferenced XPDL artifact, while Crux injected the
+live `OrderChangeHelper.cancelOrder` entry point. Commands, source checksums, and
+the exact pinned revision live in `demo/fixtures/ofbiz-judgment/receipts.json`.
 
 ## Retrieval provenance
 

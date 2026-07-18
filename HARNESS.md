@@ -2,7 +2,12 @@
 
 This document designs the experiment backward from the thing a Build Week judge should be able to see. The harness is not a collection of runner scripts. It is an evidence pipeline whose final product is a deterministic, inspectable replay.
 
-## 1. Final audience experience
+## 1. Target audience experience
+
+The complete design below is the post-demo replay contract. Deadline mode ships
+a smaller, explicitly labelled **curated trace-backed summary** of one OpenCode
+pair. It shows six selected observable moments and aggregate injection counts;
+it is not represented as the complete event stream.
 
 A judge chooses a repository and a harness, then compares Crux off and Crux on in two synchronized lanes.
 
@@ -19,7 +24,7 @@ They can:
 
 The default show path is prerecorded. Live execution is an optional flourish, not a dependency of the presentation.
 
-## 2. Replay contract
+## 2. Canonical replay contract
 
 The replay UI consumes only a portable experiment bundle. It must not need a Codex process, Claude Code process, repository checkout, API credential, or Crux index.
 
@@ -39,6 +44,12 @@ runs/<experiment-id>/
 `experiment.json` names the paired runs, repositories, task, pins, public labels, and presentation order. `events.jsonl` is the only timeline input. Evidence excerpts are content-addressed so duplicate snippets across runs are stored once and the UI never reads arbitrary source paths.
 
 The checked-in demo may contain a sanitized bundle under `demo/fixtures`. Raw run directories stay ignored until they have been reviewed for credentials, proprietary data, local paths, and accidental prompt leakage.
+
+The OpenCode show fixture at
+`demo/fixtures/opencode-ofbiz-semantic-pair.json` is a separate aggregate summary
+contract. The UI must call it curated/representative and must not imply that its
+six moments expose all 14 interventions. Existing normalized Harbor/Codex
+fixtures continue to use the canonical contract above.
 
 ## 3. Normalized event model
 
@@ -138,7 +149,9 @@ On each eligible call, Crux:
 4. emits the full intervention record to `hooks.jsonl`;
 5. returns quickly enough that the hook does not become the story.
 
-The agent is not required to name or consciously invoke Crux. The replay is required to disclose every insertion.
+The agent is not required to name or consciously invoke Crux. A complete replay
+is required to disclose every insertion. A curated summary instead discloses the
+total insertion count and labels displayed excerpts as representative.
 
 ## 7. Repository fixtures
 

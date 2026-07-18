@@ -77,10 +77,20 @@ attempt was interrupted and receives no performance or quality claim.
 
 That semantic path is host-only in this build. Harbor's “Crux on” trials use the
 small in-container FTS index; they must never be described as ChunkHound-enriched.
-One separate OpenCode sentinel did prove the semantic bridge end to end at the
-pinned OFBiz revision, with five `chunkhound-host` leads and no FTS fallback.
+One full OpenCode semantic-fast run proved the bridge end to end at the pinned
+OFBiz revision: 14/14 eligible greps received 41 `chunkhound-host` leads with no
+retrieval errors or FTS fallback.
 The interrupted two-minute OFBiz indexing attempt produced partial database/WAL
 artifacts and is not evidence that ChunkHound is broken or slow.
+
+## Offline judgment receipts
+
+The public verdict is an independent evidence review, not a blinded model score.
+Its decisive fossil-versus-live-path checks were reproduced locally against the
+pinned checkout and recorded in
+`demo/fixtures/ofbiz-judgment/receipts.json`. The fixture preserves commands,
+results, source locations, revision, and SHA-256 checksums without requiring the
+repository or GitHub during the presentation.
 
 ## Public wording
 

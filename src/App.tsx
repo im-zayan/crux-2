@@ -45,7 +45,7 @@ function EventCard({ event, active, lane }: { event: ReplayEvent; active: boolea
         {event.command && <pre><code>$ {event.command}</code></pre>}
         {event.evidence && (
           <div className="evidence-stack">
-            <span className="evidence-label">Inserted evidence, visible in this replay</span>
+            <span className="evidence-label">Representative inserted evidence</span>
             {event.evidence.map((item) => (
               <div className="evidence" key={item.path}>
                 <div><code>{item.path}</code><span>{item.lines}</span></div>
@@ -134,7 +134,7 @@ function App() {
 
       <aside className="qualification-note" aria-label="Replay and qualification note">
         <div><Info size={20} weight="fill" /></div>
-        <p><strong>Recorded OpenCode run.</strong> Same Luna Fast model, task, repository SHA, and native tools. One run per condition.</p>
+        <p><strong>Curated from a recorded OpenCode pair.</strong> Same Luna Fast model, task, repository SHA, and native tools. One run per condition.</p>
         <p><span>Injection gate</span> Semantic: 14/14 eligible greps enriched, 41 leads, zero fallback or retrieval errors.</p>
       </aside>
 
@@ -168,7 +168,7 @@ function App() {
 
       <section className="replay" aria-label="Side-by-side agent replay">
         <div className="replay-head">
-          <div><p className="eyebrow"><span />Recorded observable replay</p><h2>Same question. Two actual trajectories.</h2></div>
+          <div><p className="eyebrow"><span />Trace-backed summary</p><h2>Same question. Six observable moments.</h2></div>
           <div className="metric-set" aria-label="Replay metrics">
             <span><Clock size={16} /> {progress}% replayed</span>
             <span><Eye size={16} /> no hidden reasoning</span>
@@ -184,6 +184,40 @@ function App() {
           <button type="button" onClick={next} className="icon-button" aria-label="Next event" disabled={step === MAX_STEP}><CaretRight size={20} /></button>
           <span className="step-count">event {step + 1} / {MAX_STEP + 1}</span>
         </div>
+      </section>
+
+      <section className="verdict" aria-labelledby="verdict-title">
+        <div className="verdict-head">
+          <p className="eyebrow"><span />The receipt</p>
+          <h2 id="verdict-title">In this run, native confidently documented a fossil.</h2>
+          <p>No numeric judge score. These are checks against the pinned checkout.</p>
+        </div>
+        <div className="lead-arrow">
+          <span>Crux lead #1</span>
+          <code>OrderChangeHelper.java:L118</code>
+          <strong>↓ the live entry point native missed</strong>
+        </div>
+        <div className="receipt-grid">
+          <article>
+            <span>01 · fossil</span>
+            <h3>The native answer anchors on XPDL.</h3>
+            <p>Its full-cancellation story says the workflow directly calls the status services.</p>
+            <code>orderProcessXPDL.xml:L349–377</code>
+          </article>
+          <article>
+            <span>02 · dead end</span>
+            <h3>Nothing live points back.</h3>
+            <p>Repo-wide references outside the file: zero. The registered service-engine list contains no XPDL/workflow engine; even the local XPDL DTD mapping is commented out.</p>
+            <code>serviceengine.xml:L47–61</code>
+          </article>
+          <article className="receipt-live">
+            <span>03 · live path</span>
+            <h3>The injected lead is executable code.</h3>
+            <p><code>CheckOutHelper</code> calls <code>OrderChangeHelper.cancelOrder</code>, which directly changes status, cancels reservations, and releases payment authorizations.</p>
+            <code>CheckOutHelper.java:L1261 → OrderChangeHelper.java:L116–136</code>
+          </article>
+        </div>
+        <p className="verdict-caveat">Independent evidence review found the fossil; we reproduced the checks locally. The semantic answer still contained one unsupported explanation. Better path selection here, not magic.</p>
       </section>
 
       <section className="reading" aria-labelledby="reading-title">

@@ -1,0 +1,47 @@
+{
+  "schema": "crux.receipts.v1",
+  "repository": "https://github.com/apache/ofbiz-framework",
+  "revision": "2bc6eefafc91857d2de72c968e1b197790f5451d",
+  "capturedAt": "2026-07-18",
+  "review": "Independent evidence review, not blinded; checks reproduced locally by the builder.",
+  "claim": "In this run the native answer anchored full cancellation on an unreferenced XPDL artifact, while the semantic answer identified the live Java entry point.",
+  "checks": [
+    {
+      "id": "xpdl-unreferenced",
+      "command": "git grep -n 'orderProcessXPDL\\.xml' -- ':!applications/order/servicedef/orderProcessXPDL.xml'",
+      "result": "zero matches",
+      "path": "applications/order/servicedef/orderProcessXPDL.xml",
+      "lines": "349-377",
+      "sha256": "15f88f56a37e54fff3741a2231f7388c2508775c2174cf9c3b546fbc6aea5125"
+    },
+    {
+      "id": "no-workflow-engine",
+      "command": "rg -n -i 'xpdl|workflow' framework/service/config/serviceengine.xml",
+      "result": "zero matches; registered engines are listed at lines 47-61",
+      "path": "framework/service/config/serviceengine.xml",
+      "lines": "47-61",
+      "sha256": "d112c14254bd10e1316b9f039d92e27e4299b0ec85abaa705d05087018794f2f"
+    },
+    {
+      "id": "xpdl-dtd-commented",
+      "result": "Both XPDL DTD mapping lines are comments.",
+      "path": "framework/base/config/localdtds.properties",
+      "lines": "24-25",
+      "sha256": "006f8ed6bf03b2745cb9810ac2f862f9f4adf1282afb95dca3a3c83037f083ea"
+    },
+    {
+      "id": "live-caller",
+      "result": "Checkout failure handling calls OrderChangeHelper.cancelOrder.",
+      "path": "applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/CheckOutHelper.java",
+      "lines": "1254-1264",
+      "sha256": "7d40fb62fa07140e905366c215deb8972fcefd4b9e4c0dca81bfd535f21758d8"
+    },
+    {
+      "id": "live-orchestrator",
+      "result": "cancelOrder directly calls orderStatusChanges, cancelInventoryReservations, and releasePaymentAuthorizations.",
+      "path": "applications/order/src/main/java/org/apache/ofbiz/order/order/OrderChangeHelper.java",
+      "lines": "116-136",
+      "sha256": "88572584ee65465b7a1675ae67a2561c5ae89621f81af7c47b94f4b1e5082cad"
+    }
+  ]
+}
