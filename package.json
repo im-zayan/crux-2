@@ -10,7 +10,8 @@
     "repos:setup": "python3 bench/setup_repos.py",
     "bench:index": "python3 bench/index_repos.py",
     "bench:qualify": "PYTHONPATH=. harbor run --config bench/harbor/qualification.yaml --yes",
-    "bench:normalize": "python3 bench/normalize.py"
+    "bench:normalize": "python3 bench/normalize.py",
+    "review:commit": "scripts/review-commit.sh"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
