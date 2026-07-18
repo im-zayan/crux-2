@@ -15,7 +15,7 @@ import {
   TerminalWindow,
   WarningCircle,
 } from '@phosphor-icons/react'
-import { buildLog, lanes, task, type Lane, type ReplayEvent } from './replay-fixture'
+import { buildLog, externalReview, lanes, task, type Lane, type ReplayEvent } from './replay-fixture'
 
 const MAX_STEP = Math.max(...Object.values(lanes).map((lane) => lane.events.length)) - 1
 
@@ -190,7 +190,7 @@ function App() {
         <div className="verdict-head">
           <p className="eyebrow"><span />The receipt</p>
           <h2 id="verdict-title">In this run, native confidently documented a fossil.</h2>
-          <p>No numeric judge score. These are checks against the pinned checkout.</p>
+          <p>The checkout is the authority. Fable’s 93–58 reviewer rubric appears below, attached to its caveats.</p>
         </div>
         <div className="lead-arrow">
           <span>Crux lead #1</span>
@@ -220,6 +220,94 @@ function App() {
         <p className="verdict-caveat">Independent evidence review found the fossil; we reproduced the checks locally. The semantic answer still contained one imprecise mechanism description. Better path selection here, not magic.</p>
       </section>
 
+      <section className="external-review" aria-labelledby="external-review-title">
+        <header className="external-review-head">
+          <div>
+            <p className="eyebrow"><span />External review dossier</p>
+            <div className="review-disclosures" aria-label="Review disclosures">
+              <strong>Commissioned</strong><strong>Post-hoc</strong><strong>Non-blinded</strong>
+            </div>
+            <h2 id="external-review-title"><em>{externalReview.answerScores.semantic}</em> semantic.<br /><span>{externalReview.answerScores.native}</span> native.</h2>
+            <p className="review-headline-summary"><strong>+{externalReview.answerScores.gap} points.</strong> Fable’s aggressive, repository-verified rubric penalized native for building the wrong causal model on dead code—not for fabricated citations. One pair; not a universal benchmark.</p>
+          </div>
+          <dl className="review-provenance">
+            <div><dt>Reviewer</dt><dd>{externalReview.reviewer}</dd></div>
+            <div><dt>Honest label</dt><dd>{externalReview.honestLabel}</dd></div>
+            <div><dt>Method</dt><dd>{externalReview.method}</dd></div>
+          </dl>
+        </header>
+
+        <section className="review-findings" aria-labelledby="review-findings-title">
+          <div className="review-section-heading">
+            <span>01 · Mechanical findings</span>
+            <h3 id="review-findings-title">The decisive claims are rerunnable.</h3>
+          </div>
+          <ol>
+            {externalReview.findings.map((finding) => (
+              <li key={finding.title}>
+                <h4>{finding.title}</h4>
+                <p>{finding.detail}</p>
+                <code>{finding.receipt}</code>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="review-scorecard" aria-labelledby="review-scorecard-title">
+          <div className="review-section-heading">
+            <span>02 · Meta-experiment scorecard</span>
+            <h3 id="review-scorecard-title">The review graded the whole build too.</h3>
+          </div>
+          <div className="review-score-grid">
+            <div className="review-verdict">
+              <span>Answer-pair verdict</span>
+              <strong>{externalReview.verdict}</strong>
+              <p>{externalReview.comparison}</p>
+            </div>
+            <div className="score-list" aria-label="External review scores">
+              {externalReview.scores.map((item) => (
+                <div key={item.label}>
+                  <label htmlFor={`review-score-${item.label.replace(/\W+/g, '-').toLowerCase()}`}>{item.label}<strong>{item.score}</strong></label>
+                  <meter id={`review-score-${item.label.replace(/\W+/g, '-').toLowerCase()}`} min="0" max="100" value={item.score}>{item.score} out of 100</meter>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="review-integrity" aria-labelledby="review-integrity-title">
+          <div className="review-section-heading">
+            <span>03 · Process integrity</span>
+            <h3 id="review-integrity-title">The machinery demonstrably bit.</h3>
+          </div>
+          <ul>
+            {externalReview.integrity.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </section>
+
+        <div className="review-assessments">
+          <section aria-labelledby="review-steering-title">
+            <span>04 · Human steering</span>
+            <h3 id="review-steering-title">High leverage is not autonomy.</h3>
+            <p>{externalReview.steering}</p>
+            <aside className="steering-tax">
+              <strong>THE STEERING TAX</strong>
+              <p>{externalReview.steeringTax}</p>
+            </aside>
+          </section>
+          <section aria-labelledby="review-training-title">
+            <span>05 · Training-harness squint</span>
+            <h3 id="review-training-title">A real skeleton. The wrong scale.</h3>
+            <p>{externalReview.trainingAssessment}</p>
+          </section>
+        </div>
+
+        <aside className="review-limitations" aria-label="External review limitations">
+          <strong>Limitations stay attached</strong>
+          <p>{externalReview.limitations}</p>
+        </aside>
+      </section>
+
       <section className="reading" aria-labelledby="reading-title">
         <div><p className="eyebrow"><span />What changed</p><h2 id="reading-title">The grep became the interface.</h2></div>
         <p>The Crux lane reaches for the same shell command. Its pattern reveals the current hypothesis. Crux adds compact, falsifiable leads while preserving the original grep; on failure, nothing is injected.</p>
@@ -228,14 +316,25 @@ function App() {
       <section className="reveal" aria-labelledby="reveal-title">
         <div className="reveal-intro">
           <p className="eyebrow"><span />End reveal</p>
-          <h2 id="reveal-title">This project has a trace too.</h2>
-          <p>A prior prototype and a hard proprietary-system investigation supplied the idea. The Build Week work turns it into a general, reproducible experiment.</p>
-          <button type="button" className="reveal-button" onClick={() => setReveal((value) => !value)}>{reveal ? 'Hide build log' : 'Reveal build log'} <CaretRight size={17} /></button>
+          <h2 id="reveal-title">The day built its own case.</h2>
+          <p>Nineteen timed beats from a one-day sprint that turned a hunch born in a proprietary ERP system into a trace-backed live experiment, a replay-safe stage artifact, and a meta-experiment in AI-led execution. Times are BST: exact ranges come from recorded run and review artifacts; decision-only beats use bounded windows between them. Keep scrolling.</p>
+          <button type="button" className="reveal-button" aria-expanded={reveal} aria-controls="build-log" onClick={() => setReveal((value) => !value)}>{reveal ? 'Hide build trace' : 'Reveal build trace'} <CaretRight size={17} /></button>
         </div>
         <AnimatePresence initial={false}>
           {reveal && (
-            <motion.div className="build-log" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={reducedMotion ? undefined : { opacity: 0, y: 12 }}>
-              {buildLog.map(([heading, detail], index) => <article key={heading}><span>{String(index + 1).padStart(2, '0')}</span><div><h3>{heading}</h3><p>{detail}</p></div></article>)}
+            <motion.div id="build-log" className="build-log" initial={reducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={reducedMotion ? undefined : { opacity: 0, y: 12 }}>
+              {buildLog.map((entry, index) => (
+                <article key={`${entry.actor}-${entry.title}`}>
+                  <span className="build-log-number">{String(index + 1).padStart(2, '0')}</span>
+                  <div className="build-log-copy">
+                    <small><time>{entry.time}</time><span>{entry.actor}</span></small>
+                    <h3>{entry.title}</h3>
+                    <p className="build-log-detail">{entry.detail}</p>
+                    <p className="build-log-consequence"><span>Visible consequence</span>{entry.consequence}</p>
+                    <code>{entry.source}</code>
+                  </div>
+                </article>
+              ))}
             </motion.div>
           )}
         </AnimatePresence>

@@ -1,55 +1,71 @@
-# Live-demo yap track
+# Live-demo script
 
-The video carries only a low score. Talk over it; do not wait for every card.
-This is intentionally conversational rather than submission-voiceover polished.
+The 90-second submission cut ends at **Same brain. Better path. Not magic.**
+The 100-second live cut adds the optional post-credit beat.
 
-**0:00 — confession**
+## Main cut
 
-Okay, so here’s the bit. This is Luna Fast. Luna spelunks legacy code for a
-living, which is already a cry for help.
+**0:00 — The problem**
 
-**0:06 — the question**
+Coding agents are great at reading code. They're bad at knowing *what* to read.
+Give them semantic search, docs, instructions—they still reach for familiar,
+one-shottable Bash. My beloved.
 
-We ask what actually happens when an order is cancelled. The business logic is
-spread across Java, XML, Groovy, and MiniLang, because apparently one language
-would have been cowardice.
+The first Crux ran on Claude Code hooks because Codex had none. Codex has hooks
+now. The behavior didn't get the memo.
 
-**0:12 — the grep**
+**0:20 — What Crux does**
 
-The agent does what agents do: Bash, my beloved. It greps. Crux does not ask it
-to read a tool manual or develop a new personality. The grep is already the
-agent accidentally telling us what it wants to know, so Crux quietly slips five
-semantic leads underneath the normal result.
+So Crux stopped asking the agent to change. A grep pattern is already a tiny
+confession: *this is what I'm trying to understand.* Let grep run; quietly slip
+compact semantic evidence underneath.
 
-**0:20 — the fossil**
+That's it. That's “Crux on.”
 
-Without that context, native finds this extremely official-looking XPDL
-workflow and writes a coherent cancellation story around it. Tiny issue: zero
-references, no registered workflow engine, even the local mapping is commented
-out. My guy confidently documented a museum exhibit.
+**0:35 — The experiment**
 
-**0:29 — live code**
+Same model. Same question. Same pinned twenty-year-old repository. One difference.
 
-The first injected lead is `OrderChangeHelper`, line 118. Checkout calls it. It
-directly changes status, cancels reservations, and releases payments. Same
-model, same question, same grep—one lane finds lore; one finds executable code.
+The question: what actually happens when an order is cancelled?
 
-**0:47 — the self-own**
+**0:45 — Native**
 
-Fourteen greps got forty-one leads with zero silent fallbacks. Ask the agent
-what clever retrieval strategy it used and spiritually the answer is: “yeah
-idk, I just reached for Bash.” Correct. Bash did not get smarter. The context
-did. And the agent took the credit, which honestly feels very on-brand.
+Native finds an official-looking XPDL workflow and builds a confident,
+fully-cited explanation around it.
 
-**1:09 — thesis**
+Tiny problem. **Nothing executes that file.**
 
-This is not “our model wins.” It is one matched pair at one pinned checkout,
-with receipts. The point is behavioral: better tools can exist, prompts can beg,
-and the agent will still just grep. So stop waiting for it to become a different
-person. Shape the environment around what it already does.
+*[Pause for one full second.]*
 
-**1:25 — close**
+Zero live references. No workflow engine. Even its local mapping is commented
+out. My guy documented a museum exhibit.
 
-Crux: better path selection, not magic. Built in one afternoon by Codex, a
-bored human, and an honestly concerning number of other Codex tasks. This may
-be a product. It may be a governance incident.
+**1:05 — Crux**
+
+Rewind. Same model, question, and grep. Crux adds five leads underneath. Lead
+one: `OrderChangeHelper`, line 118—the live path called from checkout. Changes
+status. Cancels reservations. Releases payments. Directly.
+
+**1:20 — The insight and close**
+
+The agent never chose semantic search. Ask it what clever strategy it used and,
+spiritually, the answer is: *“idk. i just reached for bash.”*
+
+Exactly. Bash didn't get smarter. The context did.
+
+One matched pair: a mechanism demo, not a benchmark. Legacy codebases punish bad
+path selection; meaning is spread across Java, XML, config, and fields whose
+names are lies.
+
+**Same brain. Better path. Not magic.**
+
+## Optional post-credit beat
+
+One more thing. This demo was built today, mostly by Codex, steered by about
+fifty text messages. Every claim you just saw survived an independent review by
+a rival vendor's model. The build log—including the part where the *builder*
+ignored a better tool and hand-rolled one—is in the repo.
+
+*[Beat.]*
+
+It reenacted the thesis. We kept the receipts.

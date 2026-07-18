@@ -129,13 +129,13 @@ def s_black(f, t):
 def s_im_claude(f, t):
     p = f / t
     img, d = fr()
-    cx(d, "i'm luna.", H // 2 - 20, font(72), fc(WHITE, fi(p, 0.1, 0.3)))
+    cx(d, "coding agents are great at reading code.", H // 2 - 20, font(56), fc(WHITE, fi(p, 0.1, 0.3)))
     return grain(slow_zoom(img, p, 1.01))
 
 def s_i_read_code(f, t):
     p = f / t
     img, d = fr()
-    cx(d, "i spelunk legacy code for a living.", H // 2 - 20, font(56), fc(LIGHT, fi(p, 0.05, 0.25)))
+    cx(d, "they're bad at knowing what to read.", H // 2 - 20, font(62), fc(YELLOW, fi(p, 0.05, 0.25)))
     return grain(slow_zoom(img, p, 1.01))
 
 
@@ -625,11 +625,11 @@ def s_how_it_works(f, t):
     x = 180
 
     steps = [
-        (0.00, 'grep "cancelOrder"', GREEN, '──→  intent captured', MID),
+        (0.00, 'the agent greps', GREEN,       '──→  intent captured', MID),
         (0.12, 'original grep', GREEN,       '──→  still runs', GREEN),
         (0.24, 'semantic search', YELLOW,    '──→  five pinned leads', YELLOW),
-        (0.36, 'OrderChangeHelper:L118', WHITE, '──→  live entry point', WHITE),
-        (0.48, 'compact evidence', GREEN,     '──→  injected underneath', GREEN),
+        (0.36, 'best matching chunks', WHITE, '──→  compact evidence', WHITE),
+        (0.48, 'normal tool result', GREEN,    '──→  evidence underneath', GREEN),
         (0.60, '', None,                     '  agent keeps moving.', WHITE),
         (0.72, '', None,                     '  agent takes the credit.', RED),
     ]
@@ -738,38 +738,133 @@ def s_logo_final(f, t):
     return grain(slow_zoom(img, p, 1.01))
 
 
+def s_native_label(f, t):
+    p = f / t
+    img, d = fr()
+    cx(d, "run a · native", H // 2 - 80, font(72), fc(RED, fi(p, 0.05, 0.2)))
+    if p > 0.35:
+        cx(d, "same model. no injected context.", H // 2 + 30, font(38),
+           fc(MID, fi(p, 0.35, 0.18)))
+    return grain(img)
+
+
+def s_native_receipt(f, t):
+    p = f / t
+    img, d = fr(TERM_BG)
+    cx(d, "orderProcessXPDL.xml", 210, font(54), fc(WHITE, fi(p, 0.02, 0.15)))
+    if p > 0.24:
+        cx(d, "0 references outside itself", 390, font(42), fc(RED, fi(p, 0.24, 0.12)))
+    if p > 0.44:
+        cx(d, "0 registered workflow engines", 490, font(42), fc(RED, fi(p, 0.44, 0.12)))
+    if p > 0.66:
+        cx(d, "FOSSIL.", 650, font(96), fc(YELLOW, fi(p, 0.66, 0.12)))
+    return grain(punch_zoom(img, p, 0.78, 1.03), 7)
+
+
+def s_same_question(f, t):
+    p = f / t
+    img, d = fr()
+    cx(d, "rewind.", H // 2 - 100, font(62), fc(WHITE, fi(p, 0.03, 0.16)))
+    if p > 0.28:
+        cx(d, "run b · same model", H // 2, font(52), fc(GREEN, fi(p, 0.28, 0.15)))
+    if p > 0.52:
+        cx(d, "same question. same grep. + crux.", H // 2 + 90, font(42),
+           fc(YELLOW, fi(p, 0.52, 0.15)))
+    return grain(img)
+
+
+def s_claim_limits(f, t):
+    p = f / t
+    img, d = fr()
+    cx(d, "one matched pair.", H // 2 - 110, font(50), fc(WHITE, fi(p, 0.04, 0.14)))
+    if p > 0.25:
+        cx(d, "one pinned checkout.", H // 2 - 25, font(50), fc(WHITE, fi(p, 0.25, 0.14)))
+    if p > 0.48:
+        cx(d, "receipts you can rerun.", H // 2 + 60, font(50), fc(GREEN, fi(p, 0.48, 0.14)))
+    if p > 0.72:
+        cx(d, "not causal proof.", H // 2 + 150, font(44), fc(MID, fi(p, 0.72, 0.12)))
+    return grain(img)
+
+
+def s_history(f, t):
+    p = f / t
+    img, d = fr()
+    cx(d, "the first crux used claude code hooks.", H // 2 - 110, font(46),
+       fc(WHITE, fi(p, 0.03, 0.16)))
+    if p > 0.28:
+        cx(d, "codex had none.", H // 2 - 20, font(52), fc(MID, fi(p, 0.28, 0.14)))
+    if p > 0.52:
+        cx(d, "codex has hooks now.", H // 2 + 75, font(52), fc(GREEN, fi(p, 0.52, 0.14)))
+    if p > 0.72:
+        cx(d, "the behavior didn't get the memo.", H // 2 + 165, font(48),
+           fc(RED, fi(p, 0.72, 0.12)))
+    return grain(slow_zoom(img, p, 1.015))
+
+
+def s_experiment(f, t):
+    p = f / t
+    img, d = fr()
+    cx(d, "same model.", 245, font(58), fc(WHITE, fi(p, 0.03, 0.14)))
+    if p > 0.20:
+        cx(d, "same question.", 365, font(58), fc(WHITE, fi(p, 0.20, 0.14)))
+    if p > 0.40:
+        cx(d, "same pinned twenty-year-old repository.", 485, font(48),
+           fc(WHITE, fi(p, 0.40, 0.14)))
+    if p > 0.66:
+        cx(d, "one difference.", 650, font(70), fc(YELLOW, fi(p, 0.66, 0.14)))
+    return grain(img)
+
+
+def s_post_credit(f, t):
+    p = f / t
+    img, d = fr(CHAT_BG)
+    cx(d, "one more thing.", 135, font(50), fc(WHITE, fi(p, 0.02, 0.12)))
+    if p > 0.15:
+        cx(d, "built today, mostly by codex.", 265, font(42), fc(GREEN, fi(p, 0.15, 0.12)))
+    if p > 0.32:
+        cx(d, "steered by ~50 text messages.", 355, font(38), fc(LIGHT, fi(p, 0.32, 0.12)))
+    if p > 0.48:
+        cx(d, "receipts checked by a rival vendor's model.", 445, font(38),
+           fc(YELLOW, fi(p, 0.48, 0.12)))
+    if p > 0.64:
+        cx(d, "the builder ignored a better tool and hand-rolled one.", 565, font(36),
+           fc(RED, fi(p, 0.64, 0.12)))
+    if p > 0.80:
+        cx(d, "it reenacted the thesis. we kept the receipts.", 715, font(46),
+           fc(WHITE, fi(p, 0.80, 0.10)))
+    return grain(img, 4)
+
+
 # ═══════════════════════════════════════════════════
 #  TIMELINE — synced to acoustic Creep
 # ═══════════════════════════════════════════════════
 
 SCENES = [
     (s_black, 1.0),
-    (s_im_claude, 2.5),
-    (s_i_read_code, 2.5),
+    (s_im_claude, 3.5),
+    (s_i_read_code, 3.5),
+    (s_better_tools, 4.0),
+    (s_ill_grep, 3.0),
+    (s_history, 5.0),
+    (s_stopped_trying, 4.0),
+    (s_how_it_works, 11.0),
+    (s_experiment, 4.0),
     (s_user_asks, 3.0),
     (s_48_files, 3.0),
+    (s_native_label, 2.0),
+    (s_read_one_line, 7.0),
+    (s_432_import, 5.0),
+    (s_native_receipt, 6.0),
+    (s_same_question, 3.0),
     (s_grep_deps, 6.0),
-    (s_not_instinct, 2.0),
-    (s_read_one_line, 5.0),
-    (s_432_import, 4.0),
-    (s_reread, 5.0),
-    (s_trail, 3.0),
-    (s_split, 7.0),
-    (s_no_it, 3.0),
-    (s_six_calls, 4.0),
-    (s_attributed, 4.0),
-    (s_logo, 4.0),
-    (s_asked_others, 2.0),
-    (s_didnt_reach, 4.0),
-    (s_none_explained, 4.0),
-    (s_better_tools, 3.0),
-    (s_ill_grep, 2.0),
-    (s_cant_fix, 4.0),
-    (s_stopped_trying, 3.0),
-    (s_how_it_works, 4.0),
-    (s_logo_final, 5.0),
+    (s_reread, 6.0),
+    (s_no_it, 4.0),
+    (s_claim_limits, 3.0),
+    (s_logo_final, 3.0),
 ]
 # total: exactly 90s
+
+ALL_SCENES = SCENES + [(s_post_credit, 10.0)]
 
 
 def render():
@@ -777,7 +872,7 @@ def render():
     tmp = tempfile.mkdtemp(prefix="crux_")
 
     idx = 0
-    for fn, dur in SCENES:
+    for fn, dur in ALL_SCENES:
         n = int(dur * FPS)
         print(f"  {fn.__name__}: {n}f ({dur}s)")
         for i in range(n):
@@ -792,6 +887,7 @@ def render():
     raw_out = os.path.join(tmp, "raw.mp4")
     compressed = os.path.join(tmp, "compressed.m4v")
     out = os.path.join(out_dir, "crux-fossil-first-90s.mp4")
+    live_out = os.path.join(out_dir, "crux-live-100s.mp4")
     subprocess.run([
         "xcrun", "swift", os.path.join(out_dir, "encode_frames.swift"),
         tmp, str(FPS), silent,
@@ -808,7 +904,13 @@ def render():
         "avconvert", "--source", raw_out, "--output", compressed,
         "--preset", "PresetAppleM4V720pHD",
     ], check=True)
-    shutil.copy2(compressed, out)
+    shutil.copy2(compressed, live_out)
+    main_cut = os.path.join(tmp, "main-90s.m4v")
+    subprocess.run([
+        "avconvert", "--source", compressed, "--output", main_cut,
+        "--preset", "PresetAppleM4V720pHD", "--duration", "90",
+    ], check=True)
+    shutil.copy2(main_cut, out)
 
     shutil.rmtree(tmp)
     print(f"done: {out}")
